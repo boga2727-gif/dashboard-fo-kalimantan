@@ -90,6 +90,101 @@ document.addEventListener('fullscreenchange', () => {
     btn.innerHTML = document.fullscreenElement ? '🗗 Keluar Fullscreen' : '⛶ Fullscreen';
   }
 });
+let kurvaSChartInstance = null;
+
+function renderKurvaS(labels = null, planCumulative = null, actualCumulative = null) {
+  const ctx = document.getElementById('kurvaSChart');
+  if (!ctx) return;
+
+  // Contoh data default kumulatif (persentase / LoP) jika belum ditarik dari tabel harian
+  const defaultLabels = ['Mgg 1', 'Mgg 2', 'Mgg 3', 'Mgg 4', 'Mgg 5', 'Mgg 6', 'Mgg 7', 'Mgg 8'];
+  const defaultPlan   = [10, 25, 50, 82, 118, 152, 178, 192]; // Kurva S ideal (total 192 LoP)
+  const defaultActual = [8, 22, 46, 75, 93, null, null, null]; // Aktual berjalan (93 Done Survey)
+
+  const xLabels = labels || defaultLabels;
+  const dataPlan = planCumulative || defaultPlan;
+  const dataActual = actualCumulative || defaultActual;
+
+  // Hitung Deviasi pada titik aktual terakhir
+  let lastActualIdx = -1;
+  for (let i = dataActual.length - 1; i >= 0; i--) {
+    if (dataActual[i] !== null && dataActual[i] !== undefined) { lastActualIdx = i; break; }
+  }
+  const badge = document.getElementById('kurvaSBadge');
+  if (badge && lastActualIdx >= 0) {
+    const dev = dataActual[lastActualIdx] - dataPlan[lastActualIdx];
+    const pct = ((dev / 192) * 100).toFixed(1);
+    if (dev >= 0) {
+      badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 border border-emerald-500/50 text-emerald-300';
+      badge.textContent = `Ahead +${dev} LoP (+${pct}%)`;
+    } else {
+      badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 border border-rose-500/50 text-rose-300';
+      badge.textContent = `Delay ${dev} LoP (${pct}%)`;
+    }
+  }
+
+  if (kurvaSChartInstance) kurvaSChartInstance.destroy();
+
+  kurvaSChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: xLabels,
+      datasets: [
+        {
+          label: 'Rencana / Plan (LoP)',
+          data: dataPlan,
+          borderColor: '#38BDF8',
+          backgroundColor: 'rgba(56, 189, 248, 0.1)',
+          borderWidth: 2.5,
+          borderDash: [6, 4],
+          tension: 0.4,
+          fill: true,
+          pointRadius: 4
+        },
+        {
+          label: 'Realisasi / Actual (LoP)',
+          data: dataActual,
+          borderColor: '#10B981',
+          backgroundColor: 'rgba(16, 185, 129, 0.15)',
+          borderWidth: 3,
+          tension: 0.4,
+          fill: false,
+          pointRadius: 5,
+          pointBackgroundColor: '#10B981'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { labels: { color: '#E2E8F0', font: { size: 12, weight: 'bold' } } },
+        tooltip: {
+          callbacks: {
+            label: (c) => {
+              const v = c.parsed.y;
+              if (v === null) return '';
+              return `${c.dataset.label}: ${v} LoP (${((v/192)*100).toFixed(1)}%)`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { color: '#94A3B8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
+        y: {
+          beginAtZero: true,
+          max: 200,
+          ticks: { color: '#94A3B8', callback: (v) => v + ' LoP' },
+          grid: { color: 'rgba(148,163,184,0.12)' }
+        }
+      }
+    }
+  });
+}
+
+// Panggil otomatis saat halaman selesai dimuat
+document.addEventListener('DOMContentLoaded', () => renderKurvaS());
   </script>
 
   <style>
@@ -353,7 +448,7 @@ document.addEventListener('fullscreenchange', () => {
           <div class="relative w-full rounded-xl overflow-hidden border border-[#334155] bg-[#8EC0F8] aspect-[4/3] sm:aspect-[16/12]">
             <img
               id="kalimantanMapImg"
-              src="./Peta%20Kalimantan.jpeg"
+              src="Peta Kalimantan.jpg"
               alt="Peta Geografis Pulau Kalimantan"
               onerror="this.onerror=null; this.src='https://placehold.co/960x720/8EC0F8/0F172A?text=Peta+Kalimantan+(Muat+File+Lokal+di+Pojok+Kanan+Atas)';"
               class="w-full h-full object-contain select-none"
@@ -591,6 +686,21 @@ document.addEventListener('fullscreenchange', () => {
           </table>
         </div>
       </div>
+	  <!-- KURVA S PROGRESS PEKERJAAN (PLAN VS ACTUAL) -->
+<div class="exec-card p-5 mt-5">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+    <div>
+      <h3 class="text-base font-bold text-white">Kurva S — Progress Kumulatif Pekerjaan (192 LoP)</h3>
+      <p class="text-xs text-slate-400">Perbandingan Target Rencana (Plan) vs Realisasi Aktual di Lapangan per Minggu</p>
+    </div>
+    <div id="kurvaSBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200">
+      Menghitung Deviasi...
+    </div>
+  </div>
+  <div class="relative w-full h-72 sm:h-80">
+    <canvas id="kurvaSChart"></canvas>
+  </div>
+</div>
     </section>
 
     <!-- ========================================================= -->
