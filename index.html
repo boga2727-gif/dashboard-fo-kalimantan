@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FO TIF Kalimantan — Proyeksi Tim, Kas Mingguan &amp; Target LoP</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+	tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            slatebg: {
+              950: '#090F1D',
+              900: '#0F172A',
+              800: '#1E293B',
+              700: '#334155',
+            },
+          },
+        },
+      },
+    };
+	const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzOA1L9qSmwALKPjD49BlJf-YKM0vFInCM4ulHzBvNEU0nMIn9R5mW21ySD1jxn9fxMiQ/exec';
+
+// Tarik data terbaru dari Google Sheets saat aplikasi dibuka
+async function syncFromSheets() {
+  try {
+    const res = await fetch(`${APPS_SCRIPT_URL}?action=getAll`);
+    const json = await res.json();
+    if (json.status === 'success') {
+      console.log('Data terbaru berhasil ditarik:', json);
+      // Di sini Anda bisa langsung memetakan json.harian, json.kas, dan json.tim ke tabel
+      alert('Sinkronisasi berhasil! Terakhir diperbarui: ' + new Date().toLocaleTimeString('id-ID'));
+    }
+  } catch (err) {
+    console.error('Gagal menarik data:', err);
+  }
+}
+
+// Kirim data ke Google Sheets (gunakan mode 'text/plain' agar bebas blokir CORS)
+async function pushToSheets(action, dataPayload, userName = 'Admin Area') {
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: action,     // 'saveHarian' | 'saveKas' | 'addTim' | 'saveSimulasi'
+        user: userName,
+        data: dataPayload
+      })
+    });
+    const json = await res.json();
+    alert(json.message);
+  } catch (err) {
+    alert('Gagal menyimpan ke Google Sheets: ' + err);
+  }
+}
+// Toggle Mode Fullscreen (layar penuh untuk presentasi/TV monitoring)
+function toggleFullscreen() {
+  const btn = document.getElementById('btnFullscreen');
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().then(() => {
+      if (btn) btn.innerHTML = '🗗 Keluar Fullscreen';
+    }).catch(err => {
+      console.warn('Gagal masuk mode fullscreen:', err);
+    });
+  } else {
+    document.exitFullscreen().then(() => {
+      if (btn) btn.innerHTML = '⛶ Fullscreen';
+    });
+  }
+}
+
+// Otomatis ubah teks tombol jika user menekan tombol ESC
+document.addEventListener('fullscreenchange', () => {
+  const btn = document.getElementById('btnFullscreen');
+  if (btn) {
+    btn.innerHTML = document.fullscreenElement ? '🗗 Keluar Fullscreen' : '⛶ Fullscreen';
+  }
+});
+  </script>
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #090F1D 0%, #0F172A 50%, #1E293B 100%);
+      color: #F8FAFC;
+      min-height: 100vh;
+    }
+
+    .exec-card {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
+      border: 1px solid #334155;
+      box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      border-radius: 1rem;
+    }
+
+    .bg-command-grid {
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(245, 158, 11, 0.07) 0%, transparent 32%),
+        radial-gradient(circle at 88% 12%, rgba(168, 85, 247, 0.08) 0%, transparent 34%),
+        linear-gradient(rgba(51, 65, 85, 0.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(51, 65, 85, 0.14) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #334155;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #F59E0B;
+      border: 2px solid #0F172A;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #F59E0B;
+      border: 2px solid #0F172A;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+      cursor: pointer;
+    }
+
+    /* Active Tab */
+    .tab-btn.active {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.22) 0%, rgba(168, 85, 247, 0.12) 100%);
+      border-color: #F59E0B;
+      color: #FBBF24;
+    }
+
+    /* Map Hotspot */
+    .map-hotspot {
+      cursor: pointer;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+    .map-hotspot:hover {
+      transform: translate(-50%, -50%) scale(1.12);
+      filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.85));
+      z-index: 30;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0F172A; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Print */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        color: #0F172A !important;
+      }
+      .no-print { display: none !important; }
+      .exec-card {
+        background: #FFFFFF !important;
+        border: 1px solid #CBD5E1 !important;
+        box-shadow: none !important;
+        color: #0F172A !important;
+      }
+      .text-white, .text-slate-200, .text-slate-300, .text-slate-400,
+      .text-amber-400, .text-amber-300, .text-emerald-400, .text-purple-400,
+      .text-orange-400, .text-sky-400, .text-rose-400 {
+        color: #0F172A !important;
+      }
+      .print-only-panel { display: block !important; }
+      table { font-size: 11px !important; }
+      th, td { border-color: #CBD5E1 !important; }
+    }
+  </style>
+</head>
+<body class="bg-command-grid antialiased selection:bg-[#F59E0B] selection:text-slate-950">
+
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- EXECUTIVE HEADER -->
+    <header class="exec-card p-5 sm:p-6">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/40 text-[#F59E0B] text-xs font-bold tracking-wider uppercase">
+            <span class="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse"></span>
+            Command Center &amp; Finansial Proyek
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            FO TIF Kalimantan <span class="text-[#F59E0B]">— Proyeksi Tim, Kas Mingguan &amp; Target LoP</span>
+          </h1>
+          <p class="text-sm text-slate-300">
+            Total <span class="text-white font-semibold">192 LoP</span> di 6 Kota &nbsp;|&nbsp;
+            <span class="text-[#10B981] font-semibold">Done Survey: 93 (48,4%)</span> &nbsp;|&nbsp;
+            Siklus Pengajuan Kas: <span class="text-[#F59E0B] font-semibold">Selasa → Bayar Sabtu</span>
+          </p>
+		  <!-- Baris 192 -->
+    <div class="flex flex-wrap items-center gap-2 pt-2">
+      <button onclick="syncFromSheets()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">
+        🔄 Tarik Data Pusat
+      </button>
+      <button onclick="pushToSheets('saveSimulasi', { updated: new Date().toISOString() }, 'Tim Area')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+        ☁️ Simpan ke Sheets
+		<button id="btnFullscreen" onclick="toggleFullscreen()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold border border-slate-500 transition">
+        ⛶ Fullscreen
+      </button>
+      </button>
+    </div>
+  </div> <!-- Baris 193 -->
+        <!-- Program & Batch Pills -->
+        <div class="flex flex-col items-start xl:items-end gap-2.5">
+          <div class="flex flex-wrap gap-1.5">
+            <div class="px-2.5 py-1 rounded-lg bg-[#0F172A] border border-[#334155] text-center min-w-[54px]">
+              <div class="text-[10px] text-slate-400 font-medium">B1</div>
+              <div class="text-xs font-bold text-white">101</div>
+            </div>
+            <div class="px-2.5 py-1 rounded-lg bg-[#0F172A] border border-[#334155] text-center min-w-[54px]">
+              <div class="text-[10px] text-slate-400 font-medium">B2</div>
+              <div class="text-xs font-bold text-white">11</div>
+            </div>
+            <div class="px-2.5 py-1 rounded-lg bg-[#0F172A] border border-[#334155] text-center min-w-[54px]">
+              <div class="text-[10px] text-slate-400 font-medium">B3</div>
+              <div class="text-xs font-bold text-white">18</div>
+            </div>
+            <div class="px-2.5 py-1 rounded-lg bg-[#0F172A] border border-[#334155] text-center min-w-[54px]">
+              <div class="text-[10px] text-slate-400 font-medium">B4</div>
+              <div class="text-xs font-bold text-white">53</div>
+            </div>
+            <div class="px-2.5 py-1 rounded-lg bg-[#0F172A] border border-[#334155] text-center min-w-[54px]">
+              <div class="text-[10px] text-slate-400 font-medium">B5</div>
+              <div class="text-xs font-bold text-white">4</div>
+            </div>
+            <div class="px-2.5 py-1 rounded-lg bg-[#0F172A] border border-[#334155] text-center min-w-[54px]">
+              <div class="text-[10px] text-slate-400 font-medium">B6</div>
+              <div class="text-xs font-bold text-white">3</div>
+            </div>
+            <div class="px-2.5 py-1 rounded-lg bg-[#0F172A] border border-[#334155] text-center min-w-[54px]">
+              <div class="text-[10px] text-slate-400 font-medium">B7</div>
+              <div class="text-xs font-bold text-white">2</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-2 px-3 py-1 rounded-lg bg-[#F59E0B]/15 border border-[#F59E0B]">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span>
+              <span class="text-xs font-extrabold text-[#F59E0B]">FBB</span>
+              <span class="text-xs font-bold text-white">153 (79,7%)</span>
+            </div>
+            <div class="flex items-center gap-2 px-3 py-1 rounded-lg bg-[#A855F7]/15 border border-[#A855F7]">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#A855F7]"></span>
+              <span class="text-xs font-extrabold text-[#C084FC]">MBB</span>
+              <span class="text-xs font-bold text-white">39 (20,3%)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6 NAVIGATION TABS -->
+      <nav class="no-print mt-5 pt-4 border-t border-[#334155] grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" aria-label="Navigasi Utama">
+        <button data-tab="tab-ringkasan" class="tab-btn active px-3 py-2.5 rounded-xl border border-[#334155] bg-[#0F172A]/80 text-xs font-bold text-slate-200 hover:border-[#F59E0B] transition flex items-center justify-center text-center min-h-[46px]">
+          1. Ringkasan Eksekutif &amp; Peta
+        </button>
+        <button data-tab="tab-batch" class="tab-btn px-3 py-2.5 rounded-xl border border-[#334155] bg-[#0F172A]/80 text-xs font-bold text-slate-200 hover:border-[#F59E0B] transition flex items-center justify-center text-center min-h-[46px]">
+          2. Status Batch &amp; Program
+        </button>
+        <button data-tab="tab-simulator" class="tab-btn px-3 py-2.5 rounded-xl border border-[#334155] bg-[#0F172A]/80 text-xs font-bold text-slate-200 hover:border-[#F59E0B] transition flex items-center justify-center text-center gap-1.5 min-h-[46px]">
+          <span>3. Simulator Kekuatan Tim</span>
+        </button>
+        <button data-tab="tab-kas" class="tab-btn px-3 py-2.5 rounded-xl border border-[#334155] bg-[#0F172A]/80 text-xs font-bold text-slate-200 hover:border-[#F59E0B] transition flex items-center justify-center text-center min-h-[46px]">
+          4. Kas Mingguan (Selasa→Sabtu)
+        </button>
+        <button data-tab="tab-harian" class="tab-btn px-3 py-2.5 rounded-xl border border-[#334155] bg-[#0F172A]/80 text-xs font-bold text-slate-200 hover:border-[#F59E0B] transition flex items-center justify-center text-center min-h-[46px]">
+          5. Input Rencana Harian
+        </button>
+        <button data-tab="tab-laporan" class="tab-btn px-3 py-2.5 rounded-xl border border-[#334155] bg-[#0F172A]/80 text-xs font-bold text-slate-200 hover:border-[#F59E0B] transition flex items-center justify-center text-center min-h-[46px]">
+          6. Cetak Laporan
+        </button>
+      </nav>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: RINGKASAN EKSEKUTIF & PETA                         -->
+    <!-- ========================================================= -->
+    <section id="tab-ringkasan" class="tab-panel space-y-5">
+      <!-- Top KPI Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        <div class="exec-card p-4 border-l-4 border-l-sky-400">
+          <div class="text-[11px] text-slate-400 font-semibold uppercase">Total LoP</div>
+          <div class="text-2xl font-extrabold text-white mt-1">192</div>
+          <div class="text-[11px] text-sky-400 mt-1">6 Kota Kalimantan</div>
+        </div>
+        <div class="exec-card p-4 border-l-4 border-l-[#F59E0B]">
+          <div class="text-[11px] text-slate-400 font-semibold uppercase">Program FBB</div>
+          <div class="text-2xl font-extrabold text-[#F59E0B] mt-1">153</div>
+          <div class="text-[11px] text-amber-200/80 mt-1">79,7% dari Total</div>
+        </div>
+        <div class="exec-card p-4 border-l-4 border-l-[#A855F7]">
+          <div class="text-[11px] text-slate-400 font-semibold uppercase">Program MBB</div>
+          <div class="text-2xl font-extrabold text-[#C084FC] mt-1">39</div>
+          <div class="text-[11px] text-purple-200/80 mt-1">20,3% dari Total</div>
+        </div>
+        <div class="exec-card p-4 border-l-4 border-l-[#10B981]">
+          <div class="text-[11px] text-slate-400 font-semibold uppercase">Done Survey</div>
+          <div class="text-2xl font-extrabold text-[#10B981] mt-1">93</div>
+          <div class="text-[11px] text-emerald-300/80 mt-1">48,4% Selesai</div>
+        </div>
+        <div class="exec-card p-4 border-l-4 border-l-[#F97316]">
+          <div class="text-[11px] text-slate-400 font-semibold uppercase">Target Aktif</div>
+          <div id="ov-kpi-target" class="text-2xl font-extrabold text-white mt-1">55</div>
+          <div class="text-[11px] text-[#F97316] mt-1">Default Des 2026</div>
+        </div>
+        <div class="exec-card p-4 border-l-4 border-l-[#EF4444]">
+          <div class="text-[11px] text-slate-400 font-semibold uppercase">Kas Mingguan</div>
+          <div id="ov-kpi-kas" class="text-lg font-extrabold text-[#F59E0B] mt-1.5 leading-tight">Rp 5.100.000</div>
+          <div class="text-[11px] text-slate-400 mt-1">Sipil Harian / mgg</div>
+        </div>
+      </div>
+
+      <!-- Map + Right Status Panel -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Map Card (7 cols) -->
+        <div class="lg:col-span-7 exec-card p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-white">Peta Sebaran LoP — Pulau Kalimantan</h2>
+              <p class="text-xs text-slate-400">Klik marker kota untuk melihat detail status LoP &amp; progres survei.</p>
+            </div>
+            <label class="no-print cursor-pointer px-3 py-1.5 rounded-lg bg-[#0F172A] border border-[#334155] hover:border-[#F59E0B] text-xs font-semibold text-slate-200 transition">
+              <span>Ganti / Muat Peta Lokal</span>
+              <input id="mapFileInput" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+
+          <!-- Map Container with matching ocean blue background (#8EC0F8) -->
+          <div class="relative w-full rounded-xl overflow-hidden border border-[#334155] bg-[#8EC0F8] aspect-[4/3] sm:aspect-[16/12]">
+            <img
+              id="kalimantanMapImg"
+              src="Peta Kalimantan.jpg"
+              alt="Peta Geografis Pulau Kalimantan"
+              onerror="this.onerror=null; this.src='https://placehold.co/960x720/8EC0F8/0F172A?text=Peta+Kalimantan+(Muat+File+Lokal+di+Pojok+Kanan+Atas)';"
+              class="w-full h-full object-contain select-none"
+            />
+
+            <!-- 6 Interactive City Markers (proportional to LoP) -->
+            <!-- Pontianak (132) -->
+           <!-- Pontianak (132) - Tetap, sudah pas di pesisir barat Kalbar -->
+            <button type="button" data-city="Pontianak" style="left: 19%; top: 53%;"
+              class="map-hotspot absolute -translate-x-1/2 -translate-y-1/2 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#F59E0B]/95 border-2 border-[#0F172A] text-[#0F172A] shadow-lg flex flex-col items-center justify-center leading-none">
+              <span class="text-sm sm:text-base font-extrabold">132</span>
+              <span class="text-[8px] sm:text-[9px] font-bold">PTK</span>
+            </button>
+
+            <!-- Tarakan (48) - Digeser ke bawah & kanan sedikit ke arah pesisir Kaltara -->
+            <button type="button" data-city="Tarakan" style="left: 77%; top: 31%;"
+              class="map-hotspot absolute -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-[#F59E0B]/95 border-2 border-[#0F172A] text-[#0F172A] shadow-lg flex flex-col items-center justify-center leading-none">
+              <span class="text-xs sm:text-sm font-extrabold">48</span>
+              <span class="text-[8px] font-bold">TRK</span>
+            </button>
+
+            <!-- Pangkalanbun (5) - Tetap, sudah pas di pesisir barat daya Kalteng -->
+            <button type="button" data-city="Pangkalanbun" style="left: 33%; top: 75%;"
+              class="map-hotspot absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#A855F7]/95 border-2 border-white text-white shadow-lg flex flex-col items-center justify-center leading-none">
+              <span class="text-[11px] font-extrabold">5</span>
+              <span class="text-[7px] font-bold">PBN</span>
+            </button>
+
+            <!-- Samarinda (2) - Digeser ke kanan (pesisir timur) agar teks Kaltim terbaca utuh -->
+            <button type="button" data-city="Samarinda" style="left: 77%; top: 53%;"
+              class="map-hotspot absolute -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#A855F7]/95 border-2 border-white text-white shadow-lg flex items-center justify-center">
+              <span class="text-[11px] font-extrabold">2</span>
+            </button>
+
+            <!-- Balikpapan (4) - Digeser ke kanan & agak ke bawah dari Samarinda -->
+            <button type="button" data-city="Balikpapan" style="left: 74%; top: 64%;"
+              class="map-hotspot absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#A855F7]/95 border-2 border-white text-white shadow-lg flex flex-col items-center justify-center leading-none">
+              <span class="text-[11px] font-extrabold">4</span>
+              <span class="text-[7px] font-bold">BPN</span>
+            </button>
+
+            <!-- Banjarmasin (1) - Digeser sedikit ke kiri & bawah ke arah pesisir Kalsel -->
+            <button type="button" data-city="Banjarmasin" style="left: 52%; top: 89%;"
+              class="map-hotspot absolute -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#F59E0B]/95 border-2 border-[#0F172A] text-[#0F172A] shadow-lg flex items-center justify-center">
+              <span class="text-[11px] font-extrabold">1</span>
+            </button>
+          </div>
+
+          <!-- Selected City Detail Bar -->
+          <div id="map-city-note" class="px-4 py-2.5 rounded-xl bg-[#0F172A] border border-[#334155] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-[#F59E0B] font-semibold">Klik salah satu marker kota pada peta untuk menampilkan sorotan status LoP.</span>
+            <span class="text-slate-400">Emas = Mayoritas FBB &bull; Ungu = Mayoritas MBB</span>
+          </div>
+        </div>
+
+        <!-- Right Panel (5 cols) -->
+        <div class="lg:col-span-5 flex flex-col gap-5">
+          <!-- Progress Keseluruhan -->
+          <div class="exec-card p-5 space-y-4">
+            <h2 class="text-base font-bold text-white">Progress Keseluruhan (192 LoP)</h2>
+
+            <div class="space-y-3 text-xs">
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="text-slate-300 font-medium">Total LoP</span>
+                  <span class="font-bold text-white">192 (100%)</span>
+                </div>
+                <div class="h-3 rounded-full bg-[#0F172A] overflow-hidden border border-[#334155]">
+                  <div class="h-full bg-sky-400 rounded-full" style="width: 100%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="text-[#10B981] font-medium">Done Survey</span>
+                  <span class="font-bold text-[#10B981]">93 (48,4%)</span>
+                </div>
+                <div class="h-3 rounded-full bg-[#0F172A] overflow-hidden border border-[#334155]">
+                  <div class="h-full bg-[#10B981] rounded-full" style="width: 48.4%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="text-[#F97316] font-medium">DRM Submitted</span>
+                  <span class="font-bold text-[#F97316]">55 (28,6%)</span>
+                </div>
+                <div class="h-3 rounded-full bg-[#0F172A] overflow-hidden border border-[#334155]">
+                  <div class="h-full bg-[#F97316] rounded-full" style="width: 28.6%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="text-[#F59E0B] font-medium">DRM Approved</span>
+                  <span class="font-bold text-[#F59E0B]">42 (21,9%)</span>
+                </div>
+                <div class="h-3 rounded-full bg-[#0F172A] overflow-hidden border border-[#334155]">
+                  <div class="h-full bg-[#F59E0B] rounded-full" style="width: 21.9%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="text-[#C084FC] font-medium">Install On Going</span>
+                  <span class="font-bold text-[#C084FC]">3 (1,6%)</span>
+                </div>
+                <div class="h-3 rounded-full bg-[#0F172A] overflow-hidden border border-[#334155]">
+                  <div class="h-full bg-[#C084FC] rounded-full" style="width: 1.6%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="text-slate-400 font-medium">Done Instalasi</span>
+                  <span class="font-bold text-slate-300">0 (0,0%)</span>
+                </div>
+                <div class="h-3 rounded-full bg-[#0F172A] overflow-hidden border border-[#334155]">
+                  <div class="h-full bg-emerald-400 rounded-full" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ringkasan Proyeksi Tim Aktif (Synced with Simulator) -->
+          <div class="exec-card p-5 space-y-3 flex-1">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-bold text-white">Ringkasan Proyeksi Tim Aktif</h2>
+              <button type="button" onclick="switchTab('tab-simulator')" class="no-print text-xs font-bold text-[#F59E0B] hover:underline">Ubah di Simulator →</button>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="p-3 rounded-xl bg-[#0F172A] border border-[#334155]">
+                <div class="text-slate-400">Total Kekuatan Tim</div>
+                <div id="ov-total-teams" class="text-lg font-extrabold text-white mt-0.5">1 Regu</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#0F172A] border border-[#334155]">
+                <div class="text-slate-400">Output Harian</div>
+                <div id="ov-daily-output" class="text-lg font-extrabold text-[#10B981] mt-0.5">1,0 LoP/hr</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#0F172A] border border-[#334155]">
+                <div class="text-slate-400">Estimasi Selesai</div>
+                <div id="ov-finish-date" class="text-sm font-extrabold text-[#F59E0B] mt-1 leading-tight">-</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#0F172A] border border-[#334155]">
+                <div class="text-slate-400">Status Target</div>
+                <div id="ov-status-text" class="text-xs font-extrabold text-emerald-400 mt-1 leading-tight">-</div>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-[#0F172A] border border-[#334155] flex items-center justify-between text-xs">
+              <span class="text-slate-300">Gaji Tetap Regional &amp; Area / Bln:</span>
+              <span id="ov-fixed-salary" class="font-extrabold text-[#C084FC]">Rp 18.000.000</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full-width City Status Table -->
+      <div class="exec-card p-5">
+        <h2 class="text-base font-bold text-white mb-3">Ringkasan Status per Kota (Total 192 LoP)</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-[#0F172A] text-[#F59E0B] text-xs uppercase border-b border-[#334155]">
+                <th class="py-3 px-4">Kota / Area</th>
+                <th class="py-3 px-4 text-center">Total LoP</th>
+                <th class="py-3 px-4 text-center">Done Survey</th>
+                <th class="py-3 px-4 text-center">DRM Sub.</th>
+                <th class="py-3 px-4 text-center">DRM App.</th>
+                <th class="py-3 px-4 text-center">Install On Going</th>
+                <th class="py-3 px-4 text-center">Done Instalasi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#334155]/60">
+              <tr data-city-row="Pontianak" class="hover:bg-slate-800/60 transition">
+                <td class="py-2.5 px-4 font-semibold text-white">Pontianak (Kalbar)</td>
+                <td class="py-2.5 px-4 text-center font-bold text-white">132</td>
+                <td class="py-2.5 px-4 text-center text-[#10B981]">49 (37%)</td>
+                <td class="py-2.5 px-4 text-center text-[#F97316]">19</td>
+                <td class="py-2.5 px-4 text-center text-[#F59E0B]">12</td>
+                <td class="py-2.5 px-4 text-center text-[#C084FC]">3</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+              </tr>
+              <tr data-city-row="Tarakan" class="hover:bg-slate-800/60 transition">
+                <td class="py-2.5 px-4 font-semibold text-white">Tarakan (Kaltara)</td>
+                <td class="py-2.5 px-4 text-center font-bold text-white">48</td>
+                <td class="py-2.5 px-4 text-center text-[#10B981]">41 (85%)</td>
+                <td class="py-2.5 px-4 text-center text-[#F97316]">36</td>
+                <td class="py-2.5 px-4 text-center text-[#F59E0B]">30</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+              </tr>
+              <tr data-city-row="Pangkalanbun" class="hover:bg-slate-800/60 transition">
+                <td class="py-2.5 px-4 font-semibold text-white">Pangkalanbun (Kalteng)</td>
+                <td class="py-2.5 px-4 text-center font-bold text-white">5</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0 (0%)</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+              </tr>
+              <tr data-city-row="Balikpapan" class="hover:bg-slate-800/60 transition">
+                <td class="py-2.5 px-4 font-semibold text-white">Balikpapan (Kaltim)</td>
+                <td class="py-2.5 px-4 text-center font-bold text-white">4</td>
+                <td class="py-2.5 px-4 text-center text-[#10B981]">1 (25%)</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+              </tr>
+              <tr data-city-row="Samarinda" class="hover:bg-slate-800/60 transition">
+                <td class="py-2.5 px-4 font-semibold text-white">Samarinda (Kaltim)</td>
+                <td class="py-2.5 px-4 text-center font-bold text-white">2</td>
+                <td class="py-2.5 px-4 text-center text-[#10B981]">2 (100%)</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+              </tr>
+              <tr data-city-row="Banjarmasin" class="hover:bg-slate-800/60 transition">
+                <td class="py-2.5 px-4 font-semibold text-white">Banjarmasin (Kalsel)</td>
+                <td class="py-2.5 px-4 text-center font-bold text-white">1</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0 (0%)</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+                <td class="py-2.5 px-4 text-center text-slate-400">0</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="bg-[#F59E0B]/15 border-t-2 border-[#F59E0B] font-extrabold text-white">
+                <td class="py-3 px-4">Grand Total (6 Kota)</td>
+                <td class="py-3 px-4 text-center text-[#F59E0B]">192</td>
+                <td class="py-3 px-4 text-center text-[#10B981]">93 (48,4%)</td>
+                <td class="py-3 px-4 text-center text-[#F97316]">55</td>
+                <td class="py-3 px-4 text-center text-[#F59E0B]">42</td>
+                <td class="py-3 px-4 text-center text-[#C084FC]">3</td>
+                <td class="py-3 px-4 text-center">0</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: STATUS BATCH & PROGRAM                             -->
+    <!-- ========================================================= -->
+    <section id="tab-batch" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <!-- Table Batch 1-7 -->
+        <div class="xl:col-span-7 exec-card p-5">
+          <h2 class="text-base font-bold text-white mb-1">Status per Batch &amp; Program (FBB vs MBB)</h2>
+          <p class="text-xs text-slate-400 mb-4">Total 192 LoP terbagi dalam Batch 1 s/d Batch 7.</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs sm:text-sm text-left border-collapse">
+              <thead>
+                <tr class="bg-[#0F172A] text-[#F59E0B] text-xs uppercase border-b border-[#334155]">
+                  <th class="py-3 px-3">Batch</th>
+                  <th class="py-3 px-3 text-center">Total</th>
+                  <th class="py-3 px-3 text-center">Done Survey</th>
+                  <th class="py-3 px-3 text-center">DRM Sub.</th>
+                  <th class="py-3 px-3 text-center">DRM App.</th>
+                  <th class="py-3 px-3 text-center">Install</th>
+                  <th class="py-3 px-3 text-center">Done</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#334155]/60">
+                <tr class="hover:bg-slate-800/50">
+                  <td class="py-2.5 px-3 font-bold text-white">Batch 1</td>
+                  <td class="py-2.5 px-3 text-center font-bold">101</td>
+                  <td class="py-2.5 px-3 text-center text-[#10B981]">84 (83%)</td>
+                  <td class="py-2.5 px-3 text-center text-[#F97316]">55 (54%)</td>
+                  <td class="py-2.5 px-3 text-center text-[#F59E0B]">42 (42%)</td>
+                  <td class="py-2.5 px-3 text-center text-[#C084FC]">3 (3%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0</td>
+                </tr>
+                <tr class="hover:bg-slate-800/50">
+                  <td class="py-2.5 px-3 font-bold text-white">Batch 2</td>
+                  <td class="py-2.5 px-3 text-center font-bold">11</td>
+                  <td class="py-2.5 px-3 text-center text-[#10B981]">7 (64%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0 (0%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0 (0%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0</td>
+                </tr>
+                <tr class="hover:bg-slate-800/50">
+                  <td class="py-2.5 px-3 font-bold text-white">Batch 3</td>
+                  <td class="py-2.5 px-3 text-center font-bold">18</td>
+                  <td class="py-2.5 px-3 text-center text-[#10B981]">2 (11%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0 (0%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0 (0%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0</td>
+                </tr>
+                <tr class="hover:bg-slate-800/50">
+                  <td class="py-2.5 px-3 font-bold text-white">Batch 4</td>
+                  <td class="py-2.5 px-3 text-center font-bold">53</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0 (0%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0 (0%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0 (0%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0</td>
+                </tr>
+                <tr class="hover:bg-slate-800/50">
+                  <td class="py-2.5 px-3 font-bold text-white">Batch 5</td>
+                  <td class="py-2.5 px-3 text-center font-bold">4</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0 (0%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0 (0%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0 (0%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0</td>
+                </tr>
+                <tr class="hover:bg-slate-800/50">
+                  <td class="py-2.5 px-3 font-bold text-white">Batch 6</td>
+                  <td class="py-2.5 px-3 text-center font-bold">3</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0 (0%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0 (0%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0 (0%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0</td>
+                </tr>
+                <tr class="hover:bg-slate-800/50">
+                  <td class="py-2.5 px-3 font-bold text-white">Batch 7</td>
+                  <td class="py-2.5 px-3 text-center font-bold">2</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0 (0%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0 (0%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0 (0%)</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0</td>
+                  <td class="py-2.5 px-3 text-center text-slate-400">0</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr class="bg-[#F59E0B]/15 border-t-2 border-[#F59E0B] font-extrabold text-white">
+                  <td class="py-3 px-3">Grand Total</td>
+                  <td class="py-3 px-3 text-center text-[#F59E0B]">192</td>
+                  <td class="py-3 px-3 text-center text-[#10B981]">93 (48%)</td>
+                  <td class="py-3 px-3 text-center text-[#F97316]">55 (29%)</td>
+                  <td class="py-3 px-3 text-center text-[#F59E0B]">42 (22%)</td>
+                  <td class="py-3 px-3 text-center text-[#C084FC]">3 (2%)</td>
+                  <td class="py-3 px-3 text-center">0</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- Stacked Bar Chart -->
+        <div class="xl:col-span-5 exec-card p-5 flex flex-col">
+          <h2 class="text-base font-bold text-white mb-1">Komposisi FBB vs MBB per Batch</h2>
+          <p class="text-xs text-slate-400 mb-3">Sudah Survey vs Belum Survey (Chart.js Stacked Bar)</p>
+          <div class="relative flex-1 min-h-[300px]">
+            <canvas id="batchStackedChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: SIMULATOR KEKUATAN TIM & PROYEKSI LOP              -->
+    <!-- ========================================================= -->
+    <section id="tab-simulator" class="tab-panel hidden space-y-5">
+      <!-- Top Date Picker (Bebas Tahun 2026 - 2035+) & Target -->
+      <div class="exec-card p-5">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+            <div>
+              <label for="sim-start-date" class="block text-xs font-semibold text-slate-300 mb-1">Tanggal Mulai Proyek (Bebas Tahun)</label>
+              <input id="sim-start-date" type="date" value="2026-12-18" min="2025-01-01" max="2040-12-31"
+                class="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#334155] text-white text-sm font-semibold focus:border-[#F59E0B] outline-none" />
+            </div>
+            <div>
+              <label for="sim-end-date" class="block text-xs font-semibold text-slate-300 mb-1">Target Deadline Selesai (Bebas Tahun)</label>
+              <input id="sim-end-date" type="date" value="2027-01-31" min="2025-01-01" max="2040-12-31"
+                class="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#334155] text-white text-sm font-semibold focus:border-[#F59E0B] outline-none" />
+            </div>
+            <div>
+              <label for="sim-target-lop" class="block text-xs font-semibold text-slate-300 mb-1">Target Total LoP</label>
+              <div class="flex gap-1.5">
+                <input id="sim-target-lop" type="number" min="1" max="5000" value="55"
+                  class="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#334155] text-[#F59E0B] text-sm font-extrabold focus:border-[#F59E0B] outline-none" />
+                <button type="button" data-preset-lop="55" class="preset-lop-btn px-2.5 py-2 rounded-lg bg-[#0F172A] border border-[#334155] hover:border-[#F59E0B] text-xs font-bold text-white">55</button>
+                <button type="button" data-preset-lop="99" class="preset-lop-btn px-2.5 py-2 rounded-lg bg-[#0F172A] border border-[#334155] hover:border-[#F59E0B] text-xs font-bold text-white">99</button>
+                <button type="button" data-preset-lop="192" class="preset-lop-btn px-2.5 py-2 rounded-lg bg-[#0F172A] border border-[#334155] hover:border-[#F59E0B] text-xs font-bold text-white">192</button>
+              </div>
+            </div>
+          </div>
+          <button id="btnResetSim" type="button" class="px-4 py-2 rounded-xl border border-[#EF4444]/60 bg-[#EF4444]/15 text-rose-300 hover:bg-[#EF4444]/25 text-xs font-bold transition">
+            Reset Default
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Output Real-Time -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="exec-card p-4 border-t-4 border-t-[#10B981]">
+          <div class="text-xs text-slate-400 font-semibold">Total Kekuatan Tim</div>
+          <div id="kpi-total-teams" class="text-2xl font-extrabold text-white mt-1">1 Regu</div>
+          <div id="kpi-teams-detail" class="text-[11px] text-[#10B981] mt-1">1 Sipil Harian + 0 Vendor + 0 Freelance</div>
+        </div>
+        <div class="exec-card p-4 border-t-4 border-t-[#F59E0B]">
+          <div class="text-xs text-slate-400 font-semibold">Output LoP (Hari / Minggu)</div>
+          <div id="kpi-daily-cap" class="text-2xl font-extrabold text-[#F59E0B] mt-1">1,0 LoP / hr</div>
+          <div id="kpi-weekly-cap" class="text-[11px] text-amber-200/80 mt-1">6,0 LoP / minggu (6 hari kerja)</div>
+        </div>
+        <div class="exec-card p-4 border-t-4 border-t-[#EF4444]">
+          <div class="text-xs text-slate-400 font-semibold">Estimasi Tanggal Selesai</div>
+          <div id="kpi-finish-date" class="text-lg font-extrabold text-white mt-1">-</div>
+          <div id="kpi-status-badge" class="mt-1 inline-flex px-2 py-0.5 rounded text-[10px] font-extrabold">-</div>
+        </div>
+        <div class="exec-card p-4 border-t-4 border-t-[#A855F7]">
+          <div class="text-xs text-slate-400 font-semibold">Grand Total Proyeksi Biaya</div>
+          <div id="kpi-grand-cost" class="text-xl font-extrabold text-[#C084FC] mt-1">Rp 0</div>
+          <div id="kpi-cost-sub" class="text-[11px] text-slate-400 mt-1">Sipil + Borongan + Gaji Tetap</div>
+        </div>
+      </div>
+
+      <!-- Sliders & Burn-Up Chart -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <!-- Left Controls (5 cols) -->
+        <div class="xl:col-span-5 space-y-4">
+          <!-- Tim Sipil Harian -->
+          <div class="exec-card p-4 border-l-4 border-l-[#10B981] space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-[#10B981]">1. Tim Sipil Harian (1 Mandor + 4 Tukang)</span>
+              <span id="lbl-sipil-regu" class="px-2 py-0.5 rounded bg-[#10B981]/20 text-[#10B981] text-xs font-extrabold">2 Regu</span>
+            </div>
+            <input id="sl-sipil-regu" type="range" min="0" max="15" step="1" value="2" class="w-full" />
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <label class="text-slate-400">Kapasitas / Regu (LoP/hr)</label>
+                <input id="in-sipil-cap" type="number" step="0.1" min="0.1" max="5" value="0.5"
+                  class="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-[#0F172A] border border-[#334155] text-white font-semibold" />
+              </div>
+              <div>
+                <label class="text-slate-400">Tambahan Helper (Rp150rb/hr)</label>
+                <input id="in-helper-qty" type="number" step="1" min="0" max="50" value="0"
+                  class="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-[#0F172A] border border-[#334155] text-white font-semibold" />
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-400">Tarif tetap: Mandor Rp250.000/hr + 4 Tukang Rp150.000/hr = <strong class="text-white">Rp850.000/hari (Rp5.100.000/minggu/regu)</strong>.</p>
+          </div>
+
+          <!-- Vendor Lokal Turnkey -->
+          <div class="exec-card p-4 border-l-4 border-l-[#F97316] space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-[#F97316]">2. Vendor Lokal Turnkey</span>
+              <span id="lbl-vendor-qty" class="px-2 py-0.5 rounded bg-[#F97316]/20 text-[#F97316] text-xs font-extrabold">0 Tim</span>
+            </div>
+            <input id="sl-vendor-qty" type="range" min="0" max="15" step="1" value="0" class="w-full" />
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <label class="text-slate-400">Kapasitas / Tim (LoP/hr)</label>
+                <input id="in-vendor-cap" type="number" step="0.5" min="0.5" max="10" value="2"
+                  class="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-[#0F172A] border border-[#334155] text-white font-semibold" />
+              </div>
+              <div>
+                <label class="text-slate-400">Tarif Borongan / LoP (Rp)</label>
+                <input id="in-vendor-cost" type="number" step="100000" min="0" value="2500000"
+                  class="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-[#0F172A] border border-[#334155] text-white font-semibold" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Freelance Borongan -->
+          <div class="exec-card p-4 border-l-4 border-l-[#C084FC] space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-[#C084FC]">3. Freelance Borongan per LoP</span>
+              <span id="lbl-free-qty" class="px-2 py-0.5 rounded bg-[#C084FC]/20 text-[#C084FC] text-xs font-extrabold">0 Tim</span>
+            </div>
+            <input id="sl-free-qty" type="range" min="0" max="15" step="1" value="0" class="w-full" />
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <label class="text-slate-400">Kapasitas / Tim (LoP/hr)</label>
+                <input id="in-free-cap" type="number" step="0.5" min="0.5" max="10" value="1.5"
+                  class="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-[#0F172A] border border-[#334155] text-white font-semibold" />
+              </div>
+              <div>
+                <label class="text-slate-400">Tarif Borongan / LoP (Rp)</label>
+                <input id="in-free-cost" type="number" step="100000" min="0" value="1750000"
+                  class="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-[#0F172A] border border-[#334155] text-white font-semibold" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Gaji Tetap Regional & Area -->
+          <div class="exec-card p-4 border-l-4 border-l-[#A855F7] space-y-2.5">
+            <h3 class="text-sm font-bold text-white">4. Gaji Tetap Regional &amp; Area / Bulan</h3>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <label class="text-slate-400">Koordinator Site (Rp)</label>
+                <input id="sal-koord" type="number" step="100000" value="6000000"
+                  class="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-[#0F172A] border border-[#334155] text-white font-semibold" />
+              </div>
+              <div>
+                <label class="text-slate-400">Admin Gudang (Rp)</label>
+                <input id="sal-gudang" type="number" step="100000" value="3500000"
+                  class="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-[#0F172A] border border-[#334155] text-white font-semibold" />
+              </div>
+              <div>
+                <label class="text-slate-400">Engineer (4,5–5,5 jt)</label>
+                <input id="sal-eng" type="number" step="100000" value="5000000"
+                  class="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-[#0F172A] border border-[#334155] text-white font-semibold" />
+              </div>
+              <div>
+                <label class="text-slate-400">Admin Project (Rp)</label>
+                <input id="sal-adm" type="number" step="100000" value="3500000"
+                  class="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-[#0F172A] border border-[#334155] text-white font-semibold" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Burn-Up Chart & Summary Table (7 cols) -->
+        <div class="xl:col-span-7 flex flex-col gap-5">
+          <div class="exec-card p-5 flex-1 flex flex-col">
+            <h2 class="text-base font-bold text-white mb-1">Grafik Burn-Up Proyeksi LoP (Lintas Minggu / Tahun)</h2>
+            <p class="text-xs text-slate-400 mb-3">Akumulasi penyelesaian LoP dibandingkan garis Target Total &amp; Deadline.</p>
+            <div class="relative flex-1 min-h-[310px]">
+              <canvas id="burnUpChart"></canvas>
+            </div>
+          </div>
+
+          <div class="exec-card p-5">
+            <h3 class="text-sm font-bold text-white mb-3">Rincian Proyeksi Biaya per Komponen</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr class="bg-[#0F172A] text-[#F59E0B] uppercase border-b border-[#334155]">
+                    <th class="py-2.5 px-3">Komponen</th>
+                    <th class="py-2.5 px-3 text-center">Jumlah</th>
+                    <th class="py-2.5 px-3 text-center">Output / Hari</th>
+                    <th class="py-2.5 px-3 text-center">Est. Porsi LoP</th>
+                    <th class="py-2.5 px-3 text-right">Total Proyeksi Biaya</th>
+                  </tr>
+                </thead>
+                <tbody id="sim-breakdown-tbody" class="divide-y divide-[#334155]/60"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: KAS MINGGUAN (PENGAJUAN SELASA -> BAYAR SABTU)     -->
+    <!-- ========================================================= -->
+    <section id="tab-kas" class="tab-panel hidden space-y-5">
+      <!-- KPI Kas Mingguan -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="exec-card p-4 border-l-4 border-l-[#F59E0B]">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Pengajuan Selasa Terdekat</div>
+          <div id="kas-next-tue" class="text-lg font-extrabold text-[#F59E0B] mt-1">-</div>
+          <div class="text-[11px] text-slate-400 mt-1">Batas akhir input keuangan</div>
+        </div>
+        <div class="exec-card p-4 border-l-4 border-l-[#10B981]">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Pembayaran Sabtu Terdekat</div>
+          <div id="kas-next-sat" class="text-lg font-extrabold text-[#10B981] mt-1">-</div>
+          <div class="text-[11px] text-slate-400 mt-1">Pencairan upah tim harian</div>
+        </div>
+        <div class="exec-card p-4 border-l-4 border-l-[#F97316]">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Total Kas 4 Minggu Pertama</div>
+          <div id="kas-4w-total" class="text-xl font-extrabold text-white mt-1">Rp 0</div>
+          <div class="text-[11px] text-[#F97316] mt-1">Sipil + Borongan + Gaji Tetap</div>
+        </div>
+        <div class="exec-card p-4 border-l-4 border-l-[#A855F7]">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Proyeksi Sisa LoP (Akhir Rentang)</div>
+          <div id="kas-sisa-lop" class="text-2xl font-extrabold text-[#C084FC] mt-1">0 LoP</div>
+          <div class="text-[11px] text-slate-400 mt-1">Tersinkronisasi Simulator</div>
+        </div>
+      </div>
+
+      <!-- Bar Chart Kas Mingguan -->
+      <div class="exec-card p-5">
+        <h2 class="text-base font-bold text-white mb-1">Grafik Kebutuhan Kas Mingguan</h2>
+        <p class="text-xs text-slate-400 mb-3">Perbandingan Tim Sipil Harian (Hijau), Vendor/Freelance (Oranye), dan Gaji Tetap Bulanan (Ungu).</p>
+        <div class="relative h-[280px]">
+          <canvas id="kasBarChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Tabel Jadwal Pengajuan Selasa -> Bayar Sabtu -->
+      <div class="exec-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-white">Jadwal Pengajuan Kas Mingguan (Selasa → Bayar Sabtu)</h2>
+            <p class="text-xs text-slate-400">Otomatis dibuat berdasarkan Date Picker bebas tahun di Tab Simulator (mendukung 2026, 2027, 2028+).</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-[#0F172A] text-[#F59E0B] uppercase border-b border-[#334155]">
+                <th class="py-3 px-2.5 text-center">Mgg</th>
+                <th class="py-3 px-2.5">Periode Kerja (Sen–Sab)</th>
+                <th class="py-3 px-2.5 text-[#F59E0B]">Pengajuan (Selasa)</th>
+                <th class="py-3 px-2.5 text-[#10B981]">Bayar (Sabtu)</th>
+                <th class="py-3 px-2.5 text-right text-[#10B981]">Sipil Harian</th>
+                <th class="py-3 px-2.5 text-right text-[#F97316]">Vendor / Freelance</th>
+                <th class="py-3 px-2.5 text-right text-[#C084FC]">Gaji Tetap</th>
+                <th class="py-3 px-2.5 text-right text-white">Total Wajib Siap</th>
+                <th class="py-3 px-2.5 text-center">LoP Mgg / Kum.</th>
+                <th class="py-3 px-2.5 text-center">Status Pengajuan</th>
+              </tr>
+            </thead>
+            <tbody id="kas-weekly-tbody" class="divide-y divide-[#334155]/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 5: INPUT RENCANA HARIAN & TAMBAH TIM                  -->
+    <!-- ========================================================= -->
+    <section id="tab-harian" class="tab-panel hidden space-y-5">
+      <div class="exec-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white">Input Rencana Harian &amp; Tambah Tim per Area</h2>
+            <p class="text-xs text-slate-400">Angka target harian dapat diedit langsung. Rentang tanggal mengikuti Date Picker bebas tahun di Simulator.</p>
+          </div>
+          <button id="btnResetDaily" type="button" class="no-print px-3 py-1.5 rounded-lg border border-[#EF4444]/60 bg-[#EF4444]/15 text-rose-300 hover:bg-[#EF4444]/25 text-xs font-bold">
+            Reset Rencana
+          </button>
+        </div>
+
+        <!-- Form Tambah Tim Baru -->
+        <div class="no-print p-4 rounded-xl bg-[#0F172A] border border-[#F59E0B]/40 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+          <div>
+            <label for="newTeamArea" class="block text-[11px] font-semibold text-slate-300 mb-1">Kota / Area</label>
+            <select id="newTeamArea" class="w-full px-3 py-2 rounded-lg bg-[#1E293B] border border-[#334155] text-white text-xs font-semibold">
+              <option value="Pontianak">Pontianak (Kalbar)</option>
+              <option value="Tarakan">Tarakan (Kaltara)</option>
+              <option value="Pangkalanbun">Pangkalanbun (Kalteng)</option>
+              <option value="Balikpapan">Balikpapan (Kaltim)</option>
+              <option value="Samarinda">Samarinda (Kaltim)</option>
+              <option value="Banjarmasin">Banjarmasin (Kalsel)</option>
+            </select>
+          </div>
+          <div>
+            <label for="newTeamCode" class="block text-[11px] font-semibold text-slate-300 mb-1">Nama / Kode Tim</label>
+            <input id="newTeamCode" type="text" placeholder="Cth: SPL-03 / VDR-01"
+              class="w-full px-3 py-2 rounded-lg bg-[#1E293B] border border-[#334155] text-white text-xs font-semibold" />
+          </div>
+          <div>
+            <label for="newTeamType" class="block text-[11px] font-semibold text-slate-300 mb-1">Mekanisme</label>
+            <select id="newTeamType" class="w-full px-3 py-2 rounded-lg bg-[#1E293B] border border-[#334155] text-white text-xs font-semibold">
+              <option value="Sipil Harian">Sipil Harian</option>
+              <option value="Vendor">Vendor Lokal</option>
+              <option value="Freelance">Freelance Borongan</option>
+            </select>
+          </div>
+          <div>
+            <label for="newTeamCap" class="block text-[11px] font-semibold text-slate-300 mb-1">Kapasitas (LoP/Hari)</label>
+            <input id="newTeamCap" type="number" min="0.5" max="15" step="0.5" value="1"
+              class="w-full px-3 py-2 rounded-lg bg-[#1E293B] border border-[#334155] text-white text-xs font-semibold" />
+          </div>
+          <button id="btnAddTeamDaily" type="button" class="w-full py-2 px-3 rounded-lg bg-[#10B981] hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">
+            + Tambah Tim
+          </button>
+        </div>
+
+        <!-- Ringkasan Area -->
+        <div id="area-summary-cards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+
+        <!-- Tabel Input Harian -->
+        <div class="overflow-x-auto max-h-[480px] overflow-y-auto border border-[#334155] rounded-xl">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead id="daily-thead" class="sticky top-0 z-20"></thead>
+            <tbody id="daily-tbody" class="divide-y divide-[#334155]/50"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 6: CETAK LAPORAN                                      -->
+    <!-- ========================================================= -->
+    <section id="tab-laporan" class="tab-panel hidden space-y-5">
+      <div class="exec-card p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#334155] pb-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Laporan Eksekutif Siap Cetak — FO TIF Kalimantan</h2>
+            <p class="text-xs text-slate-400">Ringkasan terintegrasi Status Proyek, Proyeksi Tim, dan Jadwal Pengajuan Kas Mingguan (Selasa → Sabtu).</p>
+          </div>
+          <button type="button" onclick="window.print()" class="no-print px-5 py-2.5 rounded-xl bg-[#F59E0B] hover:bg-amber-400 text-slate-950 text-sm font-extrabold transition shadow-lg">
+            Cetak / Simpan PDF
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-4 rounded-xl bg-[#0F172A] border border-[#334155]">
+            <div class="text-[11px] text-slate-400">Rentang Proyek Aktif</div>
+            <div id="rep-date-range" class="text-sm font-extrabold text-white mt-1">-</div>
+          </div>
+          <div class="p-4 rounded-xl bg-[#0F172A] border border-[#334155]">
+            <div class="text-[11px] text-slate-400">Target &amp; Kekuatan Tim</div>
+            <div id="rep-team-target" class="text-sm font-extrabold text-[#F59E0B] mt-1">-</div>
+          </div>
+          <div class="p-4 rounded-xl bg-[#0F172A] border border-[#334155]">
+            <div class="text-[11px] text-slate-400">Estimasi Selesai</div>
+            <div id="rep-finish" class="text-sm font-extrabold text-[#10B981] mt-1">-</div>
+          </div>
+          <div class="p-4 rounded-xl bg-[#0F172A] border border-[#334155]">
+            <div class="text-[11px] text-slate-400">Grand Total Proyeksi Biaya</div>
+            <div id="rep-cost" class="text-sm font-extrabold text-[#C084FC] mt-1">-</div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-bold text-white mb-2">Ringkasan Jadwal Pengajuan Kas Mingguan (Selasa → Bayar Sabtu)</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-[#0F172A] text-[#F59E0B] uppercase border-b border-[#334155]">
+                  <th class="py-2 px-3">Mgg</th>
+                  <th class="py-2 px-3">Periode (Sen–Sab)</th>
+                  <th class="py-2 px-3">Pengajuan Selasa</th>
+                  <th class="py-2 px-3">Bayar Sabtu</th>
+                  <th class="py-2 px-3 text-right">Total Dana Siap</th>
+                  <th class="py-2 px-3 text-center">Target LoP</th>
+                  <th class="py-2 px-3 text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody id="rep-kas-tbody" class="divide-y divide-[#334155]/60"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-[11px] text-slate-400 pb-4">
+      FO TIF Kalimantan &bull; Command Center Proyeksi Tim, Kas Mingguan (Selasa → Sabtu) &amp; Target LoP
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                              -->
+  <!-- ========================================================= -->
+  <script>
+    // ---------- CONSTANTS & STATE ----------
+    const SIPIL_DAILY_RATE = 250000 + (4 * 150000); // 1 Mandor 250rb + 4 Tukang 150rb = Rp850.000/hari
+    const HELPER_DAILY_RATE = 150000;
+
+    const CITY_INFO = {
+      Pontianak: 'Pontianak (Kalbar): 132 LoP | Survey 49/132 (37%) | DRM Sub 19 | DRM App 12 | Install On Going 3',
+      Tarakan: 'Tarakan (Kaltara): 48 LoP | Survey 41/48 (85%) | DRM Sub 36 | DRM App 30 | Install 0',
+      Pangkalanbun: 'Pangkalanbun (Kalteng): 5 LoP | Survey 0/5 (0%) | Belum mulai DRM',
+      Balikpapan: 'Balikpapan (Kaltim): 4 LoP | Survey 1/4 (25%) | Belum DRM',
+      Samarinda: 'Samarinda (Kaltim): 2 LoP | Survey 2/2 (100%) | Menunggu DRM Submitted',
+      Banjarmasin: 'Banjarmasin (Kalsel): 1 LoP | Survey 0/1 (0%) | Belum mulai survey',
+    };
+
+    const STATUS_OPTIONS = ['Belum Diajukan', 'Diajukan Selasa', 'Disetujui', 'Dibayar Sabtu'];
+    const weekStatuses = {};
+
+    let batchChart = null;
+    let burnUpChart = null;
+    let kasChart = null;
+
+    let dailyTeams = [
+      { id: 'KLB-01', area: 'Pontianak', type: 'Sipil Harian', cap: 1, overrides: {} },
+      { id: 'KLB-02', area: 'Pontianak', type: 'Sipil Harian', cap: 1, overrides: {} },
+      { id: 'KTR-01', area: 'Tarakan', type: 'Sipil Harian', cap: 2, overrides: {} },
+    ];
+
+    // ---------- FORMATTERS ----------
+    const fmtRp = (n) => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
+    const fmtNum = (n, d = 1) => Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const parseDate = (str) => {
+      const [y, m, d] = (str || '2026-12-18').split('-').map(Number);
+      return new Date(y, m - 1, d);
+    };
+    const fmtDateID = (dt) => dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+    const toISO = (dt) => {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    };
+
+    // ---------- TAB NAVIGATION ----------
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      document.getElementById(tabId)?.classList.remove('hidden');
+      document.querySelector(`.tab-btn[data-tab="${tabId}"]`)?.classList.add('active');
+
+      if (tabId === 'tab-batch' && batchChart) setTimeout(() => batchChart.resize(), 40);
+      if (tabId === 'tab-simulator' && burnUpChart) setTimeout(() => burnUpChart.resize(), 40);
+      if (tabId === 'tab-kas' && kasChart) setTimeout(() => kasChart.resize(), 40);
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // ---------- MAP INTERACTION ----------
+    document.querySelectorAll('.map-hotspot').forEach((spot) => {
+      spot.addEventListener('click', () => {
+        const city = spot.dataset.city;
+        const note = document.getElementById('map-city-note');
+        if (note && CITY_INFO[city]) {
+          note.innerHTML = `<span class="text-[#F59E0B] font-bold">${CITY_INFO[city]}</span><span class="text-slate-400">Emas = FBB &bull; Ungu = MBB</span>`;
+        }
+        document.querySelectorAll('[data-city-row]').forEach((r) => {
+          r.classList.remove('bg-[#F59E0B]/15');
+          if (r.dataset.cityRow === city) r.classList.add('bg-[#F59E0B]/15');
+        });
+      });
+    });
+
+    document.getElementById('mapFileInput')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = document.getElementById('kalimantanMapImg');
+        if (img && ev.target?.result) img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // ---------- BUILD WEEKLY SCHEDULE (SELASA -> SABTU) ----------
+    function buildWeeklySchedule(startDt, endDt) {
+      const weeks = [];
+      // Snap start to Monday of that week
+      const cursor = new Date(startDt);
+      const day = cursor.getDay(); // 0=Sun, 1=Mon
+      const diffToMon = day === 0 ? -6 : 1 - day;
+      cursor.setDate(cursor.getDate() + diffToMon);
+
+      let wNum = 1;
+      const limit = Math.max(1, Math.min(104, Math.ceil((endDt - cursor) / (7 * 86400000)) + 1));
+
+      for (let i = 0; i < limit; i++) {
+        const mon = new Date(cursor);
+        const tue = new Date(cursor); tue.setDate(mon.getDate() + 1);
+        const sat = new Date(cursor); sat.setDate(mon.getDate() + 5);
+        const nextMon = new Date(cursor); nextMon.setDate(mon.getDate() + 7);
+
+        // Is this the last week containing the end of the month?
+        const isLastWeekOfMonth = sat.getMonth() !== new Date(sat.getFullYear(), sat.getMonth(), sat.getDate() + 7).getMonth();
+
+        weeks.push({
+          weekNum: wNum++,
+          key: toISO(mon),
+          mon, tue, sat,
+          isLastWeekOfMonth,
+          label: `M${wNum - 1}`,
+          periodText: `${fmtDateID(mon)} – ${fmtDateID(sat)}`,
+        });
+        cursor.setDate(cursor.getDate() + 7);
+      }
+      return weeks;
+    }
+
+    // ---------- CHARTS INIT ----------
+    function initCharts() {
+      const ctxBatch = document.getElementById('batchStackedChart');
+      if (ctxBatch) {
+        batchChart = new Chart(ctxBatch, {
+          type: 'bar',
+          data: {
+            labels: ['B1 (101)', 'B2 (11)', 'B3 (18)', 'B4 (53)', 'B5 (4)', 'B6 (3)', 'B7 (2)'],
+            datasets: [
+              { label: 'FBB Sudah Survey', data: [72, 0, 0, 0, 0, 0, 0], backgroundColor: '#F59E0B', borderRadius: 4 },
+              { label: 'FBB Belum Survey', data: [14, 4, 14, 52, 4, 3, 2], backgroundColor: '#78350F', borderRadius: 4 },
+              { label: 'MBB Sudah Survey', data: [12, 7, 2, 0, 0, 0, 0], backgroundColor: '#A855F7', borderRadius: 4 },
+              { label: 'MBB Belum Survey', data: [3, 0, 2, 1, 0, 0, 0], backgroundColor: '#4C1D95', borderRadius: 4 },
+            ],
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: '#E2E8F0', font: { size: 11 } } } },
+            scales: {
+              x: { stacked: true, ticks: { color: '#CBD5E1' }, grid: { color: 'rgba(51,65,85,0.3)' } },
+              y: { stacked: true, beginAtZero: true, ticks: { color: '#CBD5E1' }, grid: { color: 'rgba(51,65,85,0.35)' } },
+            },
+          },
+        });
+      }
+
+      const ctxBurn = document.getElementById('burnUpChart');
+      if (ctxBurn) {
+        burnUpChart = new Chart(ctxBurn, {
+          type: 'line',
+          data: {
+            labels: [],
+            datasets: [
+              { label: 'Target Total LoP', data: [], borderColor: '#EF4444', borderDash: [6, 5], borderWidth: 2, pointRadius: 0, fill: false },
+              { label: 'Proyeksi Kumulatif LoP', data: [], borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.16)', borderWidth: 3, pointRadius: 3, fill: true, tension: 0.2 },
+            ],
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: '#E2E8F0', font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#CBD5E1', font: { size: 10 } }, grid: { color: 'rgba(51,65,85,0.3)' } },
+              y: { beginAtZero: true, ticks: { color: '#CBD5E1' }, grid: { color: 'rgba(51,65,85,0.35)' } },
+            },
+          },
+        });
+      }
+
+      const ctxKas = document.getElementById('kasBarChart');
+      if (ctxKas) {
+        kasChart = new Chart(ctxKas, {
+          type: 'bar',
+          data: {
+            labels: [],
+            datasets: [
+              { label: 'Sipil Harian', data: [], backgroundColor: '#10B981', borderRadius: 4 },
+              { label: 'Vendor / Freelance', data: [], backgroundColor: '#F97316', borderRadius: 4 },
+              { label: 'Gaji Tetap Bulanan', data: [], backgroundColor: '#A855F7', borderRadius: 4 },
+            ],
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: '#E2E8F0', font: { size: 11 } } } },
+            scales: {
+              x: { stacked: true, ticks: { color: '#CBD5E1' }, grid: { color: 'rgba(51,65,85,0.3)' } },
+              y: { stacked: true, beginAtZero: true, ticks: { color: '#CBD5E1', callback: (v) => 'Rp ' + (v / 1e6).toFixed(0) + 'jt' }, grid: { color: 'rgba(51,65,85,0.35)' } },
+            },
+          },
+        });
+      }
+    }
+
+    // ---------- MAIN UPDATE ENGINE (SIMULATOR + KAS + REPORT) ----------
+    function updateAll() {
+      const startStr = document.getElementById('sim-start-date')?.value || '2026-12-18';
+      const endStr = document.getElementById('sim-end-date')?.value || '2027-01-31';
+      const startDt = parseDate(startStr);
+      const endDt = parseDate(endStr) >= startDt ? parseDate(endStr) : new Date(startDt.getTime() + 7 * 86400000);
+      const targetLoP = Math.max(1, parseInt(document.getElementById('sim-target-lop')?.value, 10) || 55);
+
+      const sipilRegu = parseInt(document.getElementById('sl-sipil-regu')?.value, 10) || 0;
+      const sipilCap = parseFloat(document.getElementById('in-sipil-cap')?.value) || 0.5;
+      const helperQty = parseInt(document.getElementById('in-helper-qty')?.value, 10) || 0;
+
+      const vendorQty = parseInt(document.getElementById('sl-vendor-qty')?.value, 10) || 0;
+      const vendorCap = parseFloat(document.getElementById('in-vendor-cap')?.value) || 2;
+      const vendorCost = parseFloat(document.getElementById('in-vendor-cost')?.value) || 2500000;
+
+      const freeQty = parseInt(document.getElementById('sl-free-qty')?.value, 10) || 0;
+      const freeCap = parseFloat(document.getElementById('in-free-cap')?.value) || 1.5;
+      const freeCost = parseFloat(document.getElementById('in-free-cost')?.value) || 1750000;
+
+      const salKoord = parseFloat(document.getElementById('sal-koord')?.value) || 0;
+      const salGudang = parseFloat(document.getElementById('sal-gudang')?.value) || 0;
+      const salEng = parseFloat(document.getElementById('sal-eng')?.value) || 0;
+      const salAdm = parseFloat(document.getElementById('sal-adm')?.value) || 0;
+      const monthlyFixed = salKoord + salGudang + salEng + salAdm;
+
+      // Update labels
+      document.getElementById('lbl-sipil-regu').textContent = `${sipilRegu} Regu`;
+      document.getElementById('lbl-vendor-qty').textContent = `${vendorQty} Tim`;
+      document.getElementById('lbl-free-qty').textContent = `${freeQty} Tim`;
+
+      const outSipil = sipilRegu * sipilCap;
+      const outVendor = vendorQty * vendorCap;
+      const outFree = freeQty * freeCap;
+      const totalDailyCap = outSipil + outVendor + outFree;
+      const totalWeeklyCap = totalDailyCap * 6;
+      const totalTeams = sipilRegu + vendorQty + freeQty;
+
+      const weeklySipilCost = (sipilRegu * SIPIL_DAILY_RATE + helperQty * HELPER_DAILY_RATE) * 6;
+      const weeks = buildWeeklySchedule(startDt, endDt);
+
+      // Compute weekly cash & burn-up
+      let cumLoP = 0;
+      let totalSipilAll = 0;
+      let totalBoronganAll = 0;
+      let totalFixedAll = 0;
+      let finishWeekDate = null;
+
+      const burnLabels = [];
+      const burnTarget = [];
+      const burnProj = [];
+      const kasLabels = [];
+      const kasSipilArr = [];
+      const kasBorArr = [];
+      const kasFixArr = [];
+
+      const weeklyRows = weeks.map((w) => {
+        const remain = Math.max(0, targetLoP - cumLoP);
+        const lopThisWeek = totalDailyCap > 0 ? Math.min(remain, totalWeeklyCap) : 0;
+        cumLoP += lopThisWeek;
+
+        if (!finishWeekDate && cumLoP >= targetLoP) {
+          finishWeekDate = w.sat;
+        }
+
+        const sipilCostW = remain > 0 ? weeklySipilCost : 0;
+        const shareVendor = totalDailyCap > 0 ? lopThisWeek * (outVendor / totalDailyCap) : 0;
+        const shareFree = totalDailyCap > 0 ? lopThisWeek * (outFree / totalDailyCap) : 0;
+        const boronganCostW = Math.round(shareVendor) * vendorCost + Math.round(shareFree) * freeCost;
+        const fixedCostW = w.isLastWeekOfMonth ? monthlyFixed : 0;
+        const totalW = sipilCostW + boronganCostW + fixedCostW;
+
+        totalSipilAll += sipilCostW;
+        totalBoronganAll += boronganCostW;
+        totalFixedAll += fixedCostW;
+
+        burnLabels.push(w.label + ' (' + w.sat.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) + ')');
+        burnTarget.push(targetLoP);
+        burnProj.push(Number(cumLoP.toFixed(1)));
+
+        kasLabels.push(w.label);
+        kasSipilArr.push(sipilCostW);
+        kasBorArr.push(boronganCostW);
+        kasFixArr.push(fixedCostW);
+
+        return { ...w, lopThisWeek, cumLoP, sipilCostW, boronganCostW, fixedCostW, totalW };
+      });
+
+      const grandTotalCost = totalSipilAll + totalBoronganAll + totalFixedAll;
+      const daysNeeded = totalDailyCap > 0 ? Math.ceil(targetLoP / totalDailyCap) : 999;
+      const estFinishDt = new Date(startDt);
+      estFinishDt.setDate(estFinishDt.getDate() + Math.ceil((daysNeeded / 6) * 7));
+      const finishText = totalDailyCap > 0 ? fmtDateID(estFinishDt) : 'Tidak ada tim';
+      const onTime = totalDailyCap > 0 && estFinishDt <= endDt;
+
+      // Update Tab 3 KPIs
+      document.getElementById('kpi-total-teams').textContent = `${totalTeams} Tim`;
+      document.getElementById('kpi-teams-detail').textContent = `${sipilRegu} Sipil + ${vendorQty} Vendor + ${freeQty} Freelance`;
+      document.getElementById('kpi-daily-cap').textContent = `${fmtNum(totalDailyCap)} LoP / hr`;
+      document.getElementById('kpi-weekly-cap').textContent = `${fmtNum(totalWeeklyCap)} LoP / minggu`;
+      document.getElementById('kpi-finish-date').textContent = finishText;
+      const badge = document.getElementById('kpi-status-badge');
+      if (onTime) {
+        badge.textContent = 'TERCAPAI SESUAI DEADLINE';
+        badge.className = 'mt-1 inline-flex px-2 py-0.5 rounded text-[10px] font-extrabold bg-[#10B981]/20 text-[#10B981]';
+      } else {
+        badge.textContent = 'LEWAT TARGET DEADLINE';
+        badge.className = 'mt-1 inline-flex px-2 py-0.5 rounded text-[10px] font-extrabold bg-[#EF4444]/20 text-rose-300';
+      }
+      document.getElementById('kpi-grand-cost').textContent = fmtRp(grandTotalCost);
+
+      // Update Simulator Breakdown Table
+      const simTbody = document.getElementById('sim-breakdown-tbody');
+      if (simTbody) {
+        const shareSipil = totalDailyCap > 0 ? Math.round((outSipil / totalDailyCap) * targetLoP) : 0;
+        const shareVendorAll = totalDailyCap > 0 ? Math.round((outVendor / totalDailyCap) * targetLoP) : 0;
+        const shareFreeAll = totalDailyCap > 0 ? Math.round((outFree / totalDailyCap) * targetLoP) : 0;
+        simTbody.innerHTML = `
+          <tr><td class="py-2 px-3 font-semibold text-[#10B981]">Tim Sipil Harian (+Helper)</td><td class="py-2 px-3 text-center">${sipilRegu} Regu (+${helperQty})</td><td class="py-2 px-3 text-center">${fmtNum(outSipil)}</td><td class="py-2 px-3 text-center">${shareSipil}</td><td class="py-2 px-3 text-right font-bold text-white">${fmtRp(totalSipilAll)}</td></tr>
+          <tr><td class="py-2 px-3 font-semibold text-[#F97316]">Vendor Lokal Turnkey</td><td class="py-2 px-3 text-center">${vendorQty} Tim</td><td class="py-2 px-3 text-center">${fmtNum(outVendor)}</td><td class="py-2 px-3 text-center">${shareVendorAll}</td><td class="py-2 px-3 text-right font-bold text-white">${fmtRp(shareVendorAll * vendorCost)}</td></tr>
+          <tr><td class="py-2 px-3 font-semibold text-[#C084FC]">Freelance Borongan</td><td class="py-2 px-3 text-center">${freeQty} Tim</td><td class="py-2 px-3 text-center">${fmtNum(outFree)}</td><td class="py-2 px-3 text-center">${shareFreeAll}</td><td class="py-2 px-3 text-right font-bold text-white">${fmtRp(shareFreeAll * freeCost)}</td></tr>
+          <tr><td class="py-2 px-3 font-semibold text-[#A855F7]">Gaji Tetap Regional &amp; Area</td><td class="py-2 px-3 text-center">4 Posisi</td><td class="py-2 px-3 text-center">-</td><td class="py-2 px-3 text-center">-</td><td class="py-2 px-3 text-right font-bold text-white">${fmtRp(totalFixedAll)}</td></tr>
+          <tr class="bg-[#F59E0B]/15 font-extrabold text-white"><td class="py-2.5 px-3">Grand Total Proyeksi</td><td class="py-2.5 px-3 text-center">${totalTeams} Tim</td><td class="py-2.5 px-3 text-center text-[#F59E0B]">${fmtNum(totalDailyCap)}</td><td class="py-2.5 px-3 text-center">${targetLoP}</td><td class="py-2.5 px-3 text-right text-[#F59E0B]">${fmtRp(grandTotalCost)}</td></tr>
+        `;
+      }
+
+      // Sync Tab 1 Overview
+      document.getElementById('ov-kpi-target').textContent = targetLoP;
+      document.getElementById('ov-kpi-kas').textContent = fmtRp(weeklySipilCost);
+      document.getElementById('ov-total-teams').textContent = `${totalTeams} Tim`;
+      document.getElementById('ov-daily-output').textContent = `${fmtNum(totalDailyCap)} LoP/hr`;
+      document.getElementById('ov-finish-date').textContent = finishText;
+      document.getElementById('ov-status-text').textContent = onTime ? 'Sesuai Deadline' : 'Lewat Deadline';
+      document.getElementById('ov-status-text').className = `text-xs font-extrabold mt-1 ${onTime ? 'text-[#10B981]' : 'text-[#EF4444]'}`;
+      document.getElementById('ov-fixed-salary').textContent = fmtRp(monthlyFixed);
+
+      // Update Tab 4 Kas Mingguan
+      if (weeklyRows.length > 0) {
+        document.getElementById('kas-next-tue').textContent = fmtDateID(weeklyRows[0].tue);
+        document.getElementById('kas-next-sat').textContent = fmtDateID(weeklyRows[0].sat);
+      }
+      const kas4w = weeklyRows.slice(0, 4).reduce((s, r) => s + r.totalW, 0);
+      document.getElementById('kas-4w-total').textContent = fmtRp(kas4w);
+      document.getElementById('kas-sisa-lop').textContent = `${Math.max(0, Math.round(targetLoP - cumLoP))} LoP`;
+
+      const kasTbody = document.getElementById('kas-weekly-tbody');
+      const repKasTbody = document.getElementById('rep-kas-tbody');
+      if (kasTbody) {
+        kasTbody.innerHTML = weeklyRows.map((w) => {
+          const st = weekStatuses[w.key] || 'Belum Diajukan';
+          return `<tr class="hover:bg-slate-800/50">
+            <td class="py-2.5 px-2.5 text-center font-bold text-white">${w.label}</td>
+            <td class="py-2.5 px-2.5 text-slate-300 whitespace-nowrap">${w.periodText}</td>
+            <td class="py-2.5 px-2.5 font-semibold text-[#F59E0B] whitespace-nowrap">${fmtDateID(w.tue)}</td>
+            <td class="py-2.5 px-2.5 font-semibold text-[#10B981] whitespace-nowrap">${fmtDateID(w.sat)}</td>
+            <td class="py-2.5 px-2.5 text-right text-[#10B981]">${fmtRp(w.sipilCostW)}</td>
+            <td class="py-2.5 px-2.5 text-right text-[#F97316]">${fmtRp(w.boronganCostW)}</td>
+            <td class="py-2.5 px-2.5 text-right text-[#C084FC]">${fmtRp(w.fixedCostW)}</td>
+            <td class="py-2.5 px-2.5 text-right font-extrabold text-white">${fmtRp(w.totalW)}</td>
+            <td class="py-2.5 px-2.5 text-center"><span class="text-white font-bold">${fmtNum(w.lopThisWeek)}</span> / <span class="text-[#10B981]">${fmtNum(w.cumLoP)}</span></td>
+            <td class="py-2.5 px-2.5 text-center">
+              <select onchange="setWeekStatus('${w.key}', this.value)" class="px-2 py-1 rounded bg-[#0F172A] border border-[#334155] text-[11px] font-semibold text-white">
+                ${STATUS_OPTIONS.map((opt) => `<option value="${opt}" ${opt === st ? 'selected' : ''}>${opt}</option>`).join('')}
+              </select>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+      if (repKasTbody) {
+        repKasTbody.innerHTML = weeklyRows.map((w) => `
+          <tr>
+            <td class="py-1.5 px-3 font-bold">${w.label}</td>
+            <td class="py-1.5 px-3">${w.periodText}</td>
+            <td class="py-1.5 px-3">${fmtDateID(w.tue)}</td>
+            <td class="py-1.5 px-3">${fmtDateID(w.sat)}</td>
+            <td class="py-1.5 px-3 text-right font-bold">${fmtRp(w.totalW)}</td>
+            <td class="py-1.5 px-3 text-center">${fmtNum(w.lopThisWeek)} (${fmtNum(w.cumLoP)})</td>
+            <td class="py-1.5 px-3 text-center">${weekStatuses[w.key] || 'Belum Diajukan'}</td>
+          </tr>
+        `).join('');
+      }
+
+      // Update Tab 6 Report header KPIs
+      document.getElementById('rep-date-range').textContent = `${fmtDateID(startDt)} – ${fmtDateID(endDt)}`;
+      document.getElementById('rep-team-target').textContent = `${targetLoP} LoP (${totalTeams} Tim)`;
+      document.getElementById('rep-finish').textContent = finishText;
+      document.getElementById('rep-cost').textContent = fmtRp(grandTotalCost);
+
+      // Update Charts
+      if (burnUpChart) {
+        burnUpChart.data.labels = burnLabels;
+        burnUpChart.data.datasets[0].data = burnTarget;
+        burnUpChart.data.datasets[1].data = burnProj;
+        burnUpChart.update();
+      }
+      if (kasChart) {
+        kasChart.data.labels = kasLabels;
+        kasChart.data.datasets[0].data = kasSipilArr;
+        kasChart.data.datasets[1].data = kasBorArr;
+        kasChart.data.datasets[2].data = kasFixArr;
+        kasChart.update();
+      }
+
+      // Refresh daily table dates
+      renderDailyTable(startDt, endDt);
+    }
+
+    window.setWeekStatus = function(key, val) {
+      weekStatuses[key] = val;
+      updateAll();
+    };
+
+    // ---------- TAB 5: DAILY INPUT TABLE ----------
+    function renderDailyTable(startDt, endDt) {
+      const thead = document.getElementById('daily-thead');
+      const tbody = document.getElementById('daily-tbody');
+      const areaBox = document.getElementById('area-summary-cards');
+      if (!thead || !tbody) return;
+
+      const s = startDt || parseDate(document.getElementById('sim-start-date')?.value);
+      const e = endDt || parseDate(document.getElementById('sim-end-date')?.value);
+      const maxDays = 60; // batasi tampil 60 hari pertama agar tetap ringan
+
+      thead.innerHTML = `
+        <tr class="bg-[#0F172A] text-[#F59E0B] uppercase border-b border-[#334155]">
+          <th class="py-2.5 px-3 sticky left-0 bg-[#0F172A]">Tanggal</th>
+          ${dailyTeams.map((t, i) => `
+            <th class="py-2 px-2 text-center min-w-[82px]">
+              <div class="text-white font-bold">${t.id}</div>
+              <div class="text-[9px] text-slate-400">${t.area} &bull; ${t.type}</div>
+              <button type="button" onclick="removeDailyTeam(${i})" class="no-print text-[9px] text-rose-400 hover:underline">hapus</button>
+            </th>
+          `).join('')}
+          <th class="py-2.5 px-3 text-center text-white">Total/Hr</th>
+          <th class="py-2.5 px-3 text-center text-[#10B981]">Kumulatif</th>
+        </tr>
+      `;
+
+      let html = '';
+      let cum = 0;
+      const cur = new Date(s);
+      for (let i = 0; i < maxDays && cur <= e; i++) {
+        const iso = toISO(cur);
+        const isSun = cur.getDay() === 0;
+        if (isSun) {
+          html += `<tr class="bg-slate-900/70 text-slate-500"><td class="py-1.5 px-3 font-semibold">${fmtDateID(cur)} (Minggu)</td><td colspan="${dailyTeams.length + 2}" class="py-1.5 px-3 text-center text-[11px]">Hari Libur Mingguan</td></tr>`;
+        } else {
+          let tot = 0;
+          const cells = dailyTeams.map((t, tIdx) => {
+            const val = t.overrides[iso] !== undefined ? t.overrides[iso] : t.cap;
+            tot += Number(val) || 0;
+            return `<td class="py-1 px-1 text-center">
+              <input type="number" step="0.5" min="0" max="20" value="${val}"
+                onchange="setDailyOverride(${tIdx}, '${iso}', this.value)"
+                class="w-14 px-1 py-1 rounded bg-[#0F172A] border border-[#334155] text-center text-white font-semibold focus:border-[#F59E0B] outline-none" />
+            </td>`;
+          }).join('');
+          cum += tot;
+          html += `<tr class="hover:bg-slate-800/50">
+            <td class="py-1.5 px-3 font-semibold text-white whitespace-nowrap sticky left-0 bg-[#162032]">${fmtDateID(cur)}</td>
+            ${cells}
+            <td class="py-1.5 px-3 text-center font-bold text-white">${fmtNum(tot)}</td>
+            <td class="py-1.5 px-3 text-center font-bold text-[#10B981]">${fmtNum(cum)}</td>
+          </tr>`;
+        }
+        cur.setDate(cur.getDate() + 1);
+      }
+      tbody.innerHTML = html;
+
+      if (areaBox) {
+        const map = {};
+        dailyTeams.forEach((t) => {
+          if (!map[t.area]) map[t.area] = { count: 0, cap: 0 };
+          map[t.area].count += 1;
+          map[t.area].cap += t.cap;
+        });
+        areaBox.innerHTML = Object.entries(map).map(([area, info]) => `
+          <div class="p-2.5 rounded-xl bg-[#0F172A] border border-[#334155]">
+            <div class="text-[10px] text-slate-400">${area}</div>
+            <div class="text-sm font-extrabold text-white mt-0.5">${info.count} Tim <span class="text-[#10B981] text-xs">(${fmtNum(info.cap)}/hr)</span></div>
+          </div>
+        `).join('');
+      }
+    }
+
+    window.setDailyOverride = function(teamIdx, iso, val) {
+      dailyTeams[teamIdx].overrides[iso] = Math.max(0, parseFloat(val) || 0);
+      renderDailyTable();
+    };
+
+    window.removeDailyTeam = function(teamIdx) {
+      dailyTeams.splice(teamIdx, 1);
+      renderDailyTable();
+    };
+
+    document.getElementById('btnAddTeamDaily')?.addEventListener('click', () => {
+      const area = document.getElementById('newTeamArea')?.value || 'Pontianak';
+      const code = document.getElementById('newTeamCode')?.value.trim() || `TIM-${dailyTeams.length + 1}`;
+      const type = document.getElementById('newTeamType')?.value || 'Sipil Harian';
+      const cap = Math.max(0.5, parseFloat(document.getElementById('newTeamCap')?.value) || 1);
+      dailyTeams.push({ id: code, area, type, cap, overrides: {} });
+      document.getElementById('newTeamCode').value = '';
+      renderDailyTable();
+    });
+
+    document.getElementById('btnResetDaily')?.addEventListener('click', () => {
+      dailyTeams = [
+        { id: 'KLB-01', area: 'Pontianak', type: 'Sipil Harian', cap: 1, overrides: {} },
+        { id: 'KLB-02', area: 'Pontianak', type: 'Sipil Harian', cap: 1, overrides: {} },
+        { id: 'KTR-01', area: 'Tarakan', type: 'Sipil Harian', cap: 2, overrides: {} },
+      ];
+      renderDailyTable();
+    });
+
+    // ---------- BIND ALL SIMULATOR INPUTS ----------
+    document.querySelectorAll('.preset-lop-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.getElementById('sim-target-lop').value = b.dataset.presetLop;
+        updateAll();
+      });
+    });
+
+    [
+      'sim-start-date', 'sim-end-date', 'sim-target-lop',
+      'sl-sipil-regu', 'in-sipil-cap', 'in-helper-qty',
+      'sl-vendor-qty', 'in-vendor-cap', 'in-vendor-cost',
+      'sl-free-qty', 'in-free-cap', 'in-free-cost',
+      'sal-koord', 'sal-gudang', 'sal-eng', 'sal-adm',
+    ].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', updateAll);
+    });
+
+    document.getElementById('btnResetSim')?.addEventListener('click', () => {
+      document.getElementById('sim-start-date').value = '2026-12-18';
+      document.getElementById('sim-end-date').value = '2027-01-31';
+      document.getElementById('sim-target-lop').value = 55;
+      document.getElementById('sl-sipil-regu').value = 2;
+      document.getElementById('in-sipil-cap').value = 0.5;
+      document.getElementById('in-helper-qty').value = 0;
+      document.getElementById('sl-vendor-qty').value = 0;
+      document.getElementById('in-vendor-cap').value = 2;
+      document.getElementById('in-vendor-cost').value = 2500000;
+      document.getElementById('sl-free-qty').value = 0;
+      document.getElementById('in-free-cap').value = 1.5;
+      document.getElementById('in-free-cost').value = 1750000;
+      document.getElementById('sal-koord').value = 6000000;
+      document.getElementById('sal-gudang').value = 3500000;
+      document.getElementById('sal-eng').value = 5000000;
+      document.getElementById('sal-adm').value = 3500000;
+      updateAll();
+    });
+
+    // ---------- INIT ----------
+    window.addEventListener('DOMContentLoaded', () => {
+      initCharts();
+      updateAll();
+    });
+  </script>
+</body>
+</html>
