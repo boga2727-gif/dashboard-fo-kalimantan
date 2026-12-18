@@ -185,6 +185,108 @@ function renderKurvaS(labels = null, planCumulative = null, actualCumulative = n
 
 // Panggil otomatis saat halaman selesai dimuat
 document.addEventListener('DOMContentLoaded', () => renderKurvaS());
+function hitungBorongan() {
+  const panjang = parseFloat(document.getElementById('boronganPanjang')?.value) || 0;
+  const tarif = parseFloat(document.getElementById('boronganTarif')?.value) || 0;
+  const minggu = parseFloat(document.getElementById('boronganMingguHarian')?.value) || 0;
+
+  const totalBorongan = panjang * tarif;
+  const totalHarian = minggu * 5100000; // 1 Regu Inti = Rp5.100.000/minggu (6 hari)
+  const selisih = totalHarian - totalBorongan;
+
+  const fmt = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+
+  const elBorongan = document.getElementById('outTotalBorongan');
+  const elHarian = document.getElementById('outTotalHarian');
+  const elSelisih = document.getElementById('outSelisihBorongan');
+
+  if (elBorongan) elBorongan.textContent = fmt(totalBorongan);
+  if (elHarian) elHarian.textContent = fmt(totalHarian);
+  if (elSelisih) {
+    if (selisih > 0) {
+      elSelisih.className = 'text-sm font-bold text-emerald-400 mt-1';
+      elSelisih.textContent = `Borongan Lebih Hemat ${fmt(selisih)}`;
+    } else if (selisih < 0) {
+      elSelisih.className = 'text-sm font-bold text-amber-400 mt-1';
+      elSelisih.textContent = `Harian Lebih Hemat ${fmt(Math.abs(selisih))}`;
+    } else {
+      elSelisih.className = 'text-sm font-bold text-slate-300 mt-1';
+      elSelisih.textContent = 'Biaya Seimbang';
+    }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => hitungBorongan());
+function aturSkemaBayar() {
+  hitungBenchmarkBorongan();
+}
+
+function hitungBenchmarkBorongan() {
+  const panjang = parseFloat(document.getElementById('bPanjang')?.value) || 1;
+  const penawaran = parseFloat(document.getElementById('bPenawaran')?.value) || 0;
+  const standarDasar = parseFloat(document.getElementById('bStandarDasar')?.value) || 0;
+  const marginPct = parseFloat(document.getElementById('bMarginPct')?.value) || 0;
+  const skema = document.getElementById('bSkemaBayar')?.value || '30-70';
+
+  const fmt = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+
+  // Hitung per meter & batas wajar
+  const vendorPerM = penawaran / panjang;
+  const batasAtasPerM = standarDasar * (1 + marginPct / 100);
+  const totalBatasAtas = batasAtasPerM * panjang;
+  const totalDasar = standarDasar * panjang;
+  const selisih = penawaran - totalBatasAtas;
+
+  // Output angka perbandingan
+  document.getElementById('outVendorPerM').textContent = `${fmt(vendorPerM)} / m`;
+  document.getElementById('outTotalPenawaran').textContent = `Total: ${fmt(penawaran)}`;
+  document.getElementById('outBatasWajarPerM').textContent = `${fmt(batasAtasPerM)} / m`;
+  document.getElementById('outTotalStandar').textContent = `Dasar: ${fmt(totalDasar)} | +${marginPct}%: ${fmt(totalBatasAtas)}`;
+
+  // Evaluasi status & badge
+  const badge = document.getElementById('badgeStatusBorongan');
+  const elSelisih = document.getElementById('outSelisihBenchmark');
+  const elSaran = document.getElementById('outSaranNego');
+
+  if (vendorPerM > batasAtasPerM * 1.05) {
+    badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 border border-rose-500/50 text-rose-300';
+    badge.textContent = 'Terlalu Tinggi';
+    elSelisih.className = 'text-sm font-bold text-rose-400 mt-1';
+    elSelisih.textContent = `Lebih Mahal +${fmt(selisih)}`;
+    elSaran.textContent = `Saran: Nego turun mendekati ${fmt(batasAtasPerM)}/m.`;
+  } else if (vendorPerM < standarDasar * 0.90) {
+    badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 border border-amber-500/50 text-amber-300';
+    badge.textContent = 'Terlalu Murah';
+    elSelisih.className = 'text-sm font-bold text-amber-400 mt-1';
+    elSelisih.textContent = `Di Bawah Dasar ${fmt(totalDasar - penawaran)}`;
+    elSaran.textContent = 'Waspada risiko kualitas atau pekerjaan berhenti di tengah.';
+  } else {
+    badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 border border-emerald-500/50 text-emerald-300';
+    badge.textContent = 'Harga Wajar / Ideal';
+    elSelisih.className = 'text-sm font-bold text-emerald-400 mt-1';
+    elSelisih.textContent = selisih <= 0 ? `Hemat ${fmt(Math.abs(selisih))} dari batas atas` : `Selisih tipis +${fmt(selisih)}`;
+    elSaran.textContent = 'Margin pemborong masuk rentang wajar, layak diproses.';
+  }
+
+  // Hitung termin pembayaran
+  const outDP = document.getElementById('outTerminDP');
+  const outSisa = document.getElementById('outTerminSisa');
+  if (skema === '0-100') {
+    outDP.textContent = 'Rp 0 (0%)';
+    outSisa.textContent = `Pelunasan 100%: ${fmt(penawaran)}`;
+  } else if (skema === '30-70') {
+    outDP.textContent = `${fmt(penawaran * 0.3)} (30%)`;
+    outSisa.textContent = `Pelunasan 70%: ${fmt(penawaran * 0.7)}`;
+  } else if (skema === '50-50') {
+    outDP.textContent = `${fmt(penawaran * 0.5)} (50%)`;
+    outSisa.textContent = `Pelunasan 50%: ${fmt(penawaran * 0.5)}`;
+  } else if (skema === '30-40-30') {
+    outDP.textContent = `${fmt(penawaran * 0.3)} (30%)`;
+    outSisa.textContent = `Prog 40%: ${fmt(penawaran * 0.4)} | BAST 30%: ${fmt(penawaran * 0.3)}`;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => hitungBenchmarkBorongan());
   </script>
 
   <style>
@@ -1067,6 +1169,87 @@ document.addEventListener('DOMContentLoaded', () => renderKurvaS());
           </table>
         </div>
       </div>
+	  <!-- KALKULATOR BORONGAN FO (BERDASARKAN PANJANG TARIKAN) -->
+<!-- KALKULATOR & BENCHMARK BORONGAN FO (HARGA STANDAR, MARGIN & TERMIN DP/0-100) -->
+<div class="exec-card p-5 mt-5">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+    <div>
+      <h3 class="text-base font-bold text-white">Benchmarking Borongan FO &amp; Skema Pembayaran</h3>
+      <p class="text-xs text-slate-400">
+        Cakupan: <span class="text-emerald-400 font-semibold">Pasang Tiang &amp; Tarik Kabel</span> | 
+        Di Luar Borongan: <span class="text-amber-400 font-semibold">Material Pondasi (dari kita), Splicing &amp; Pengukuran</span>
+      </p>
+    </div>
+    <span id="badgeStatusBorongan" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200">
+      Menunggu Input...
+    </span>
+  </div>
+
+  <!-- BARIS 1: INPUT PENAWARAN VENDOR & STANDAR -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+    <div>
+      <label class="block text-xs text-slate-400 mb-1">Panjang Tarikan LoP (meter)</label>
+      <input id="bPanjang" type="number" value="2000" min="1" step="100" oninput="hitungBenchmarkBorongan()"
+        class="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#334155] text-white text-sm font-semibold focus:outline-none focus:border-amber-500" />
+    </div>
+    <div>
+      <label class="block text-xs text-slate-400 mb-1">Penawaran Borongan Vendor (Rp)</label>
+      <input id="bPenawaran" type="number" value="24000000" min="0" step="500000" oninput="hitungBenchmarkBorongan()"
+        class="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#334155] text-white text-sm font-semibold focus:outline-none focus:border-amber-500" />
+    </div>
+    <div>
+      <label class="block text-xs text-slate-400 mb-1">Harga Standar Dasar (Rp / meter)</label>
+      <input id="bStandarDasar" type="number" value="10000" min="0" step="500" oninput="hitungBenchmarkBorongan()"
+        class="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#334155] text-white text-sm font-semibold focus:outline-none focus:border-amber-500" />
+    </div>
+    <div>
+      <label class="block text-xs text-slate-400 mb-1">Margin Wajar Pemborong (%)</label>
+      <input id="bMarginPct" type="number" value="20" min="0" max="100" step="5" oninput="hitungBenchmarkBorongan()"
+        class="w-full px-3 py-2 rounded-lg bg-[#0F172A] border border-[#334155] text-white text-sm font-semibold focus:outline-none focus:border-amber-500" />
+    </div>
+  </div>
+
+  <!-- BARIS 2: SKEMA PEMBAYARAN (DP / 0-100%) -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4 p-3.5 rounded-xl bg-[#0F172A]/60 border border-[#334155]">
+    <div>
+      <label class="block text-xs text-slate-400 mb-1">Skema Pembayaran</label>
+      <select id="bSkemaBayar" onchange="aturSkemaBayar()"
+        class="w-full px-3 py-2 rounded-lg bg-[#1E293B] border border-[#475569] text-white text-sm font-semibold focus:outline-none focus:border-amber-500">
+        <option value="0-100">0% - 100% (Bayar Setelah Selesai)</option>
+        <option value="30-70" selected>DP 30% - Pelunasan 70%</option>
+        <option value="50-50">DP 50% - Pelunasan 50%</option>
+        <option value="30-40-30">DP 30% - Progress 40% - BAST 30%</option>
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs text-slate-400 mb-1">DP / Termin Awal</label>
+      <p id="outTerminDP" class="text-base font-extrabold text-amber-400 mt-1.5">Rp 7.200.000 (30%)</p>
+    </div>
+    <div>
+      <label class="block text-xs text-slate-400 mb-1">Progress &amp; Pelunasan</label>
+      <p id="outTerminSisa" class="text-base font-extrabold text-emerald-400 mt-1.5">Pelunasan: Rp 16.800.000 (70%)</p>
+    </div>
+  </div>
+
+  <!-- BARIS 3: HASIL PERBANDINGAN -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-[#0F172A]/90 border border-[#334155]">
+    <div>
+      <p class="text-[11px] uppercase tracking-wider text-slate-400">Harga Vendor / Meter</p>
+      <p id="outVendorPerM" class="text-lg font-extrabold text-white mt-0.5">Rp 12.000 / m</p>
+      <p id="outTotalPenawaran" class="text-[11px] text-slate-400">Total: Rp 24.000.000</p>
+    </div>
+    <div>
+      <p class="text-[11px] uppercase tracking-wider text-slate-400">Batas Wajar (+Margin)</p>
+      <p id="outBatasWajarPerM" class="text-lg font-extrabold text-sky-400 mt-0.5">Rp 12.000 / m</p>
+      <p id="outTotalStandar" class="text-[11px] text-slate-400">Total Ideal: Rp 24.000.000</p>
+    </div>
+    <div>
+      <p class="text-[11px] uppercase tracking-wider text-slate-400">Selisih vs Standar</p>
+      <p id="outSelisihBenchmark" class="text-sm font-bold text-emerald-400 mt-1">Sesuai Standar Pasar</p>
+      <p id="outSaranNego" class="text-[11px] text-slate-400">Margin pemborong masih dalam batas wajar.</p>
+    </div>
+  </div>
+</div>
     </section>
 
     <!-- ========================================================= -->
