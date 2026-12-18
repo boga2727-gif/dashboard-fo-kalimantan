@@ -1102,75 +1102,7 @@ document.addEventListener('DOMContentLoaded', () => hitungBenchmarkBorongan());
           </div>
         </div>
       </div>
-    </section>
-
-    <!-- ========================================================= -->
-    <!-- TAB 4: KAS MINGGUAN (PENGAJUAN SELASA -> BAYAR SABTU)     -->
-    <!-- ========================================================= -->
-    <section id="tab-kas" class="tab-panel hidden space-y-5">
-      <!-- KPI Kas Mingguan -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="exec-card p-4 border-l-4 border-l-[#F59E0B]">
-          <div class="text-[11px] text-slate-400 uppercase font-semibold">Pengajuan Selasa Terdekat</div>
-          <div id="kas-next-tue" class="text-lg font-extrabold text-[#F59E0B] mt-1">-</div>
-          <div class="text-[11px] text-slate-400 mt-1">Batas akhir input keuangan</div>
-        </div>
-        <div class="exec-card p-4 border-l-4 border-l-[#10B981]">
-          <div class="text-[11px] text-slate-400 uppercase font-semibold">Pembayaran Sabtu Terdekat</div>
-          <div id="kas-next-sat" class="text-lg font-extrabold text-[#10B981] mt-1">-</div>
-          <div class="text-[11px] text-slate-400 mt-1">Pencairan upah tim harian</div>
-        </div>
-        <div class="exec-card p-4 border-l-4 border-l-[#F97316]">
-          <div class="text-[11px] text-slate-400 uppercase font-semibold">Total Kas 4 Minggu Pertama</div>
-          <div id="kas-4w-total" class="text-xl font-extrabold text-white mt-1">Rp 0</div>
-          <div class="text-[11px] text-[#F97316] mt-1">Sipil + Borongan + Gaji Tetap</div>
-        </div>
-        <div class="exec-card p-4 border-l-4 border-l-[#A855F7]">
-          <div class="text-[11px] text-slate-400 uppercase font-semibold">Proyeksi Sisa LoP (Akhir Rentang)</div>
-          <div id="kas-sisa-lop" class="text-2xl font-extrabold text-[#C084FC] mt-1">0 LoP</div>
-          <div class="text-[11px] text-slate-400 mt-1">Tersinkronisasi Simulator</div>
-        </div>
-      </div>
-
-      <!-- Bar Chart Kas Mingguan -->
-      <div class="exec-card p-5">
-        <h2 class="text-base font-bold text-white mb-1">Grafik Kebutuhan Kas Mingguan</h2>
-        <p class="text-xs text-slate-400 mb-3">Perbandingan Tim Sipil Harian (Hijau), Vendor/Freelance (Oranye), dan Gaji Tetap Bulanan (Ungu).</p>
-        <div class="relative h-[280px]">
-          <canvas id="kasBarChart"></canvas>
-        </div>
-      </div>
-
-      <!-- Tabel Jadwal Pengajuan Selasa -> Bayar Sabtu -->
-      <div class="exec-card p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div>
-            <h2 class="text-base font-bold text-white">Jadwal Pengajuan Kas Mingguan (Selasa → Bayar Sabtu)</h2>
-            <p class="text-xs text-slate-400">Otomatis dibuat berdasarkan Date Picker bebas tahun di Tab Simulator (mendukung 2026, 2027, 2028+).</p>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs text-left border-collapse">
-            <thead>
-              <tr class="bg-[#0F172A] text-[#F59E0B] uppercase border-b border-[#334155]">
-                <th class="py-3 px-2.5 text-center">Mgg</th>
-                <th class="py-3 px-2.5">Periode Kerja (Sen–Sab)</th>
-                <th class="py-3 px-2.5 text-[#F59E0B]">Pengajuan (Selasa)</th>
-                <th class="py-3 px-2.5 text-[#10B981]">Bayar (Sabtu)</th>
-                <th class="py-3 px-2.5 text-right text-[#10B981]">Sipil Harian</th>
-                <th class="py-3 px-2.5 text-right text-[#F97316]">Vendor / Freelance</th>
-                <th class="py-3 px-2.5 text-right text-[#C084FC]">Gaji Tetap</th>
-                <th class="py-3 px-2.5 text-right text-white">Total Wajib Siap</th>
-                <th class="py-3 px-2.5 text-center">LoP Mgg / Kum.</th>
-                <th class="py-3 px-2.5 text-center">Status Pengajuan</th>
-              </tr>
-            </thead>
-            <tbody id="kas-weekly-tbody" class="divide-y divide-[#334155]/60"></tbody>
-          </table>
-        </div>
-      </div>
-	  <!-- KALKULATOR BORONGAN FO (BERDASARKAN PANJANG TARIKAN) -->
-<!-- KALKULATOR & BENCHMARK BORONGAN FO (HARGA STANDAR, MARGIN & TERMIN DP/0-100) -->
+	  <!-- KALKULATOR & BENCHMARK BORONGAN FO (HARGA STANDAR, MARGIN & TERMIN DP/0-100) -->
 <div class="exec-card p-5 mt-5">
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
     <div>
@@ -1250,6 +1182,75 @@ document.addEventListener('DOMContentLoaded', () => hitungBenchmarkBorongan());
     </div>
   </div>
 </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: KAS MINGGUAN (PENGAJUAN SELASA -> BAYAR SABTU)     -->
+    <!-- ========================================================= -->
+    <section id="tab-kas" class="tab-panel hidden space-y-5">
+      <!-- KPI Kas Mingguan -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="exec-card p-4 border-l-4 border-l-[#F59E0B]">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Pengajuan Selasa Terdekat</div>
+          <div id="kas-next-tue" class="text-lg font-extrabold text-[#F59E0B] mt-1">-</div>
+          <div class="text-[11px] text-slate-400 mt-1">Batas akhir input keuangan</div>
+        </div>
+        <div class="exec-card p-4 border-l-4 border-l-[#10B981]">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Pembayaran Sabtu Terdekat</div>
+          <div id="kas-next-sat" class="text-lg font-extrabold text-[#10B981] mt-1">-</div>
+          <div class="text-[11px] text-slate-400 mt-1">Pencairan upah tim harian</div>
+        </div>
+        <div class="exec-card p-4 border-l-4 border-l-[#F97316]">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Total Kas 4 Minggu Pertama</div>
+          <div id="kas-4w-total" class="text-xl font-extrabold text-white mt-1">Rp 0</div>
+          <div class="text-[11px] text-[#F97316] mt-1">Sipil + Borongan + Gaji Tetap</div>
+        </div>
+        <div class="exec-card p-4 border-l-4 border-l-[#A855F7]">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Proyeksi Sisa LoP (Akhir Rentang)</div>
+          <div id="kas-sisa-lop" class="text-2xl font-extrabold text-[#C084FC] mt-1">0 LoP</div>
+          <div class="text-[11px] text-slate-400 mt-1">Tersinkronisasi Simulator</div>
+        </div>
+      </div>
+
+      <!-- Bar Chart Kas Mingguan -->
+      <div class="exec-card p-5">
+        <h2 class="text-base font-bold text-white mb-1">Grafik Kebutuhan Kas Mingguan</h2>
+        <p class="text-xs text-slate-400 mb-3">Perbandingan Tim Sipil Harian (Hijau), Vendor/Freelance (Oranye), dan Gaji Tetap Bulanan (Ungu).</p>
+        <div class="relative h-[280px]">
+          <canvas id="kasBarChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Tabel Jadwal Pengajuan Selasa -> Bayar Sabtu -->
+      <div class="exec-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-white">Jadwal Pengajuan Kas Mingguan (Selasa → Bayar Sabtu)</h2>
+            <p class="text-xs text-slate-400">Otomatis dibuat berdasarkan Date Picker bebas tahun di Tab Simulator (mendukung 2026, 2027, 2028+).</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-[#0F172A] text-[#F59E0B] uppercase border-b border-[#334155]">
+                <th class="py-3 px-2.5 text-center">Mgg</th>
+                <th class="py-3 px-2.5">Periode Kerja (Sen–Sab)</th>
+                <th class="py-3 px-2.5 text-[#F59E0B]">Pengajuan (Selasa)</th>
+                <th class="py-3 px-2.5 text-[#10B981]">Bayar (Sabtu)</th>
+                <th class="py-3 px-2.5 text-right text-[#10B981]">Sipil Harian</th>
+                <th class="py-3 px-2.5 text-right text-[#F97316]">Vendor / Freelance</th>
+                <th class="py-3 px-2.5 text-right text-[#C084FC]">Gaji Tetap</th>
+                <th class="py-3 px-2.5 text-right text-white">Total Wajib Siap</th>
+                <th class="py-3 px-2.5 text-center">LoP Mgg / Kum.</th>
+                <th class="py-3 px-2.5 text-center">Status Pengajuan</th>
+              </tr>
+            </thead>
+            <tbody id="kas-weekly-tbody" class="divide-y divide-[#334155]/60"></tbody>
+          </table>
+        </div>
+      </div>
+	  <!-- KALKULATOR BORONGAN FO (BERDASARKAN PANJANG TARIKAN) -->
     </section>
 
     <!-- ========================================================= -->
