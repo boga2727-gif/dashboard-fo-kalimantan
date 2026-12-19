@@ -813,7 +813,7 @@ document.addEventListener('DOMContentLoaded', () => hitungBenchmarkBorongan());
         <!-- Table Batch 1-7 -->
         <div class="xl:col-span-7 exec-card p-5">
           <h2 class="text-base font-bold text-white mb-1">Status per Batch &amp; Program (FBB vs MBB)</h2>
-          <p class="text-xs text-slate-400 mb-4">Total 192 LoP terbagi dalam Batch 1 s/d Batch 7.</p>
+<p class="text-xs text-slate-400 mb-4">Total 192 LoP terbagi dalam Batch 1 s/d Batch 7.</p>
           <div class="overflow-x-auto">
             <table class="w-full text-xs sm:text-sm text-left border-collapse">
               <thead>
@@ -1315,6 +1315,35 @@ document.addEventListener('DOMContentLoaded', () => hitungBenchmarkBorongan());
           </table>
         </div>
       </div>
+	  <!-- REPORT HARIAN & ISSUE TRACKER (19 DES 2026) -->
+<div class="exec-card p-5 mt-5">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+    <div>
+      <h3 class="text-base font-bold text-white">Report Harian &amp; Issue Tracker (19 Des 2026)</h3>
+      <p class="text-xs text-slate-400">6 LoP Terupdate (3 Kalbar, 3 Kaltara) • Seluruhnya berstatus Plan Mobilisasi &amp; Issue Open</p>
+    </div>
+    <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 border border-rose-500/40 text-rose-300">
+      6 Issue Open
+    </span>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-xs sm:text-sm text-left border-collapse">
+      <thead>
+        <tr class="bg-[#0F172A] text-[#F59E0B] text-xs uppercase border-b border-[#334155]">
+          <th class="py-2.5 px-3">LoP / Site ID</th>
+          <th class="py-2.5 px-3">Tim</th>
+          <th class="py-2.5 px-3">Area / STO</th>
+          <th class="py-2.5 px-3">Status Aktual</th>
+          <th class="py-2.5 px-3">Issue / Kendala</th>
+          <th class="py-2.5 px-3">Tindak Lanjut &amp; PIC</th>
+          <th class="py-2.5 px-3 text-center">Status Issue</th>
+        </tr>
+      </thead>
+      <tbody id="tbodyReportHarian" class="divide-y divide-[#334155]/60"></tbody>
+    </table>
+  </div>
+</div>
     </section>
 
     <!-- ========================================================= -->
@@ -1928,6 +1957,34 @@ document.addEventListener('DOMContentLoaded', () => hitungBenchmarkBorongan());
       initCharts();
       updateAll();
     });
+	const dataReportHarian = [
+  { id: 'MLU027', tim: 'KTT-02', area: 'Kaltara', sto: 'MLU', aktual: 'Belum mulai (Plan Mobilisasi)', issue: 'waiting loading, kondisi hujan/team install', tindak: 'waiting konfirm', pic: '-', status: 'Open' },
+  { id: 'TJS107', tim: 'KTT-02', area: 'Kaltara', sto: 'TJS', aktual: 'Belum mulai (Plan Mobilisasi)', issue: 'waiting loading, kondisi hujan/team install', tindak: 'waiting konfirm (Cek ID TJS027)', pic: '-', status: 'Open' },
+  { id: 'TJS114', tim: 'KTT-02', area: 'Kaltara', sto: 'TJS', aktual: 'Belum mulai (Plan Mobilisasi)', issue: 'waiting loading, kondisi hujan/team install', tindak: 'waiting konfirm', pic: '-', status: 'Open' },
+  { id: 'SBS049', tim: 'KLB-02', area: 'Kalbar',  sto: 'SMB', aktual: 'Belum mulai (Plan Mobilisasi)', issue: 'Menunggu Ekspedisi', tindak: 'Masih mencari sewa truck', pic: 'Angga', status: 'Open' },
+  { id: 'SBS052', tim: 'KLB-02', area: 'Kalbar',  sto: 'SNW', aktual: 'Belum mulai (Plan Mobilisasi)', issue: 'Menunggu Ekspedisi', tindak: 'Masih mencari sewa truck', pic: 'Angga', status: 'Open' },
+  { id: 'SBS038', tim: 'KLB-04', area: 'Kalbar',  sto: 'PMK', aktual: 'Belum mulai (Plan Mobilisasi)', issue: 'Menunggu Ekspedisi', tindak: 'Masih mencari sewa truck', pic: 'Angga', status: 'Open' }
+];
+
+function renderReportHarian() {
+  const tbody = document.getElementById('tbodyReportHarian');
+  if (!tbody) return;
+  tbody.innerHTML = dataReportHarian.map(r => `
+    <tr class="hover:bg-slate-800/40">
+      <td class="py-2.5 px-3 font-bold text-white">${r.id}</td>
+      <td class="py-2.5 px-3 text-sky-400 font-semibold">${r.tim}</td>
+      <td class="py-2.5 px-3 text-slate-300">${r.area} (${r.sto})</td>
+      <td class="py-2.5 px-3 text-amber-300">${r.aktual}</td>
+      <td class="py-2.5 px-3 text-slate-200">${r.issue}</td>
+      <td class="py-2.5 px-3 text-slate-300">${r.tindak}${r.pic !== '-' ? ` <span class="text-emerald-400 font-semibold">(${r.pic})</span>` : ''}</td>
+      <td class="py-2.5 px-3 text-center">
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">${r.status}</span>
+      </td>
+    </tr>
+  `).join('');
+}
+
+document.addEventListener('DOMContentLoaded', () => renderReportHarian());
   </script>
 </body>
 </html>
